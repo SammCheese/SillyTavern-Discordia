@@ -1,8 +1,8 @@
 import {
   getRequestHeaders,
   getThumbnailUrl,
-  this_chid,
   getCharacters,
+  scriptModule,
 } from '../../../st/script';
 import { tag_import_setting } from '../../../st/tags';
 // shamelessly copied from ST code
@@ -65,7 +65,7 @@ export async function importCharacter(
       const avatarFileName = `${data.file_name}.png`;
 
       // Refresh existing thumbnail
-      if (exists && this_chid !== undefined) {
+      if (exists && scriptModule.this_chid !== undefined) {
         await fetch(getThumbnailUrl('avatar', avatarFileName), {
           cache: 'reload',
         });

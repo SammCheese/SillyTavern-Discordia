@@ -1,6 +1,11 @@
 import { createContext, use, useCallback, useMemo, useState } from 'react';
+import {
+  getDiscordiaSettings,
+  updateDiscordiaSettings,
+  type DiscordiaSettings,
+  type DiscordiaSettingsPatch,
+} from '../services/extensionSettingService';
 
-import { saveSettingsDebounced } from '../st/script';
 const SettingsContext = createContext<SettingsContextType | null>(null);
 
 interface SettingsProviderProps {
@@ -8,59 +13,19 @@ interface SettingsProviderProps {
 }
 
 interface SettingsContextType {
-  saveSettings: (settings: Partial<Settings>) => void;
-  getSettings: () => Settings;
-  settings: Settings;
+  saveSettings: (settings: DiscordiaSettingsPatch) => void;
+  getSettings: () => DiscordiaSettings;
+  settings: DiscordiaSettings;
 }
-
-interface Settings {
-  behavior: {
-    legacyEditing: boolean;
-    closeChatOnHomeButton: boolean;
-    favoritesOnTop: boolean;
-  };
-}
-
-const DefaultSettings: Settings = {
-  behavior: {
-    legacyEditing: false,
-    closeChatOnHomeButton: false,
-    favoritesOnTop: true,
-  },
-};
 
 export const SettingsProvider = ({ children }: SettingsProviderProps) => {
-  const [discordiaSettings, setDiscordiaSettings] = useState<Settings>(() => {
-    const existingSettings =
-      SillyTavern.getContext().extensionSettings.discordia || {};
+  const [discordiaSettings, setDiscordiaSettings] = useState<DiscordiaSettings>(
+    () => getDiscordiaSettings(),
+  );
 
-    const newSettings = {
-      ...DefaultSettings,
-      behavior: {
-        ...DefaultSettings.behavior,
-        ...existingSettings.behavior,
-      },
-    };
-
-    return newSettings;
-  });
-
-  const saveSettings = useCallback((settings: Partial<Settings>) => {
-    const existingSettings =
-      SillyTavern.getContext().extensionSettings.discordia || {};
-
-    const newSettings = {
-      ...DefaultSettings,
-      behavior: {
-        ...DefaultSettings.behavior,
-        ...existingSettings.behavior,
-        ...settings.behavior,
-      },
-    };
-
+  const saveSettings = useCallback((settings: DiscordiaSettingsPatch) => {
+    const newSettings = updateDiscordiaSettings(settings);
     setDiscordiaSettings(newSettings);
-    SillyTavern.getContext().extensionSettings.discordia = newSettings;
-    saveSettingsDebounced();
   }, []);
 
   const getSettings = useCallback(() => {

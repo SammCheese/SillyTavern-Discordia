@@ -3,6 +3,7 @@ import {
   lazy,
   useState,
   useEffect,
+  useRef,
   createContext,
   type ReactNode,
   use,
@@ -28,39 +29,65 @@ export const PageContext = createContext<{
 export function PageProvider({ children }: { children: ReactNode }) {
   const [content, setContent] = useState<ReactNode>(null);
   const [isVisible, setIsVisible] = useState<boolean>(false);
+  const closeTimerRef = useRef<number | null>(null);
 
   const openPage = useCallback((page: ReactNode) => {
+    if (closeTimerRef.current !== null) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
     setIsVisible(false);
     setContent(page);
   }, []);
 
   useEffect(() => {
-    if (content) {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          setIsVisible(true);
-        });
+    if (!content) return;
+    let innerFrameId: number | null = null;
+    const outerFrameId = requestAnimationFrame(() => {
+      innerFrameId = requestAnimationFrame(() => {
+        setIsVisible(true);
       });
-    }
+    });
+    return () => {
+      cancelAnimationFrame(outerFrameId);
+      if (innerFrameId !== null) cancelAnimationFrame(innerFrameId);
+    };
   }, [content]);
 
   const closePage = useCallback((onClose?: () => void) => {
     onClose?.();
     setIsVisible(false);
-    setTimeout(() => {
+    if (closeTimerRef.current !== null) {
+      clearTimeout(closeTimerRef.current);
+    }
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
       setContent(null);
     }, 200);
   }, []);
 
   useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
+
+  const isTopHandler = useBackHandler(isVisible, closePage);
+
+  useEffect(() => {
+    if (!isVisible) return;
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && isTopHandler()) {
+        e.preventDefault();
         closePage();
       }
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [closePage]);
+  }, [isVisible, isTopHandler, closePage]);
 
   useEffect(() => {
     setDiscordiaPageController({
@@ -72,8 +99,6 @@ export function PageProvider({ children }: { children: ReactNode }) {
       setDiscordiaPageController(null);
     };
   }, [openPage, closePage]);
-
-  useBackHandler(isVisible, closePage);
 
   const contextValue = useMemo(
     () => ({ openPage, closePage }),

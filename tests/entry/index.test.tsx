@@ -116,7 +116,7 @@ describe('index entry', () => {
     const createRoot = vi.fn(() => ({ render: vi.fn(), unmount: vi.fn() }));
 
     vi.doMock('../../src/patches', () => ({
-      performPatches: vi.fn(),
+      performPatches,
       unpatchAll: vi.fn(),
     }));
     vi.doMock('react-dom/client', () => ({ createRoot }));

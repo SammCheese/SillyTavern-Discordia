@@ -18,7 +18,28 @@ export const PlatformContext = createContext<PlatformContextType | undefined>(
   undefined,
 );
 
-const _ = SillyTavern.libs.lodash;
+const createDebouncedResize = (fn: () => void, waitMs: number) => {
+  const debounce = SillyTavern?.libs?.lodash?.debounce;
+  if (typeof debounce === 'function') {
+    return debounce(fn, waitMs);
+  }
+
+  let timer: number | null = null;
+  const debounced = () => {
+    if (timer !== null) clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      timer = null;
+      fn();
+    }, waitMs);
+  };
+  debounced.cancel = () => {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  };
+  return debounced;
+};
 
 export const PlatformProvider = ({ children }: { children: ReactNode }) => {
   const [platformInfo, setPlatformInfo] = useState<PlatformContextType>({
@@ -26,7 +47,7 @@ export const PlatformProvider = ({ children }: { children: ReactNode }) => {
       /Mobi|Android/i.test(navigator.userAgent) ||
       navigator.platform.includes('Mobile') ||
       navigator.maxTouchPoints > 1,
-    isSmallScreen: window.innerWidth < 768,
+    isSmallScreen: window.innerWidth <= 768,
     screenWidth: window.innerWidth,
     screenHeight: window.innerHeight,
   });
@@ -35,17 +56,18 @@ export const PlatformProvider = ({ children }: { children: ReactNode }) => {
     const handleResize = () => {
       setPlatformInfo((prev) => ({
         ...prev,
-        isSmallScreen: window.innerWidth < 768,
+        isSmallScreen: window.innerWidth <= 768,
         screenWidth: window.innerWidth,
         screenHeight: window.innerHeight,
       }));
     };
 
-    const debouncedHandleResize = _.debounce(handleResize, 200);
+    const debouncedHandleResize = createDebouncedResize(handleResize, 200);
 
     window.addEventListener('resize', debouncedHandleResize);
     return () => {
       window.removeEventListener('resize', debouncedHandleResize);
+      debouncedHandleResize.cancel?.();
     };
   }, []);
 
@@ -61,5 +83,7 @@ export const usePlatform = () => {
   }
   return context;
 };
+
+export const useOptionalPlatform = () => use(PlatformContext);
 
 export default PlatformProvider;

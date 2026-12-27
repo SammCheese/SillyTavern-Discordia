@@ -1,4 +1,4 @@
-import { use, useEffect, useId } from 'react';
+import { use, useCallback, useEffect, useId } from 'react';
 import { BackHandlerContext } from '../providers/backHandlerProvider';
 
 export const useBackHandler = (
@@ -6,7 +6,7 @@ export const useBackHandler = (
   onBack: () => void,
   timeout?: number,
 ) => {
-  const { register, unregister } = use(BackHandlerContext);
+  const { register, unregister, isTop } = use(BackHandlerContext);
 
   const id = useId();
 
@@ -17,6 +17,8 @@ export const useBackHandler = (
       unregister(id);
     };
   }, [isActive, onBack, register, unregister, id, timeout]);
+
+  return useCallback(() => isTop(id), [isTop, id]);
 };
 
 export const useBackHandlerBypass = () => {

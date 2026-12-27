@@ -8,5 +8,4 @@ const mod = await imports('@scripts/personas');
 /** Live module namespace — use to read ST bindings that get reassigned at runtime. */
 export const personasModule = mod;
 
-export const { user_avatar, setUserAvatar, getUserAvatar, getUserAvatars } =
-  mod;
+export const { setUserAvatar, getUserAvatar, getUserAvatars } = mod;

@@ -41,7 +41,25 @@ const ModalShell = ({
   modalId,
   onClose,
 }: ModalShellProps) => {
-  useBackHandler(isVisible, onClose, 200);
+  const handleBack = useCallback(() => {
+    onClose(modalId);
+  }, [onClose, modalId]);
+
+  const isTopHandler = useBackHandler(isVisible, handleBack, 200);
+
+  useEffect(() => {
+    if (!isVisible || !isTop) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isTopHandler()) {
+        e.preventDefault();
+        onClose(modalId);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isVisible, isTop, isTopHandler, onClose, modalId]);
 
   const handleClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
@@ -84,66 +102,82 @@ export function ModalProvider({ children }: { children: ReactNode }) {
     [],
   );
   const [visibleMap, setVisibleMap] = useState<Record<number, boolean>>({});
+  const stackRef = useRef<Array<{ id: number; node: ReactNode }>>([]);
   const idRef = useRef(0);
+  const timersRef = useRef<Set<number>>(new Set());
 
-  const openModal = useCallback((modal: ReactNode) => {
-    const id = ++idRef.current;
-
-    setStack((s) => {
-      const prevTopId = s[s.length - 1]?.id;
-      if (prevTopId) {
-        setVisibleMap((v) => ({ ...v, [prevTopId]: false }));
-      }
-      return [...s, { id, node: modal }];
-    });
-
-    setTimeout(() => setVisibleMap((v) => ({ ...v, [id]: true })), 10);
-    return id;
-  }, []);
-
-  const closeModal = useCallback((id?: number) => {
-    setStack((current) => {
-      const targetId = id ?? current[current.length - 1]?.id;
-      if (!targetId) return current;
-
-      setVisibleMap((v) => ({ ...v, [targetId]: false }));
-
-      setTimeout(() => {
-        setStack((cur) => {
-          const next = cur.filter((m) => m.id !== targetId);
-          const newTopId = next[next.length - 1]?.id;
-
-          setVisibleMap((v) => {
-            const copy = { ...v };
-            delete copy[targetId];
-            if (newTopId) {
-              copy[newTopId] = true;
-            }
-            return copy;
-          });
-
-          return next;
-        });
-      }, 200);
-
-      return current;
-    });
-  }, []);
-
-  const closeAll = useCallback(() => {
-    setVisibleMap({});
-    setTimeout(() => setStack([]), 200);
+  const scheduleTimer = useCallback((fn: () => void, ms: number) => {
+    const timerId = window.setTimeout(() => {
+      timersRef.current.delete(timerId);
+      fn();
+    }, ms);
+    timersRef.current.add(timerId);
+    return timerId;
   }, []);
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        closeModal();
-      }
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach((timerId) => clearTimeout(timerId));
+      timers.clear();
     };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [closeModal]);
+  }, []);
+
+  const openModal = useCallback(
+    (modal: ReactNode) => {
+      const id = ++idRef.current;
+      const prevTopId = stackRef.current[stackRef.current.length - 1]?.id;
+
+      const nextStack = [...stackRef.current, { id, node: modal }];
+      stackRef.current = nextStack;
+      setStack(nextStack);
+
+      if (prevTopId) {
+        setVisibleMap((v) => ({ ...v, [prevTopId]: false }));
+      }
+
+      scheduleTimer(() => {
+        setVisibleMap((v) => ({ ...v, [id]: true }));
+      }, 10);
+      return id;
+    },
+    [scheduleTimer],
+  );
+
+  const closeModal = useCallback(
+    (id?: number) => {
+      const current = stackRef.current;
+      const targetId = id ?? current[current.length - 1]?.id;
+      if (!targetId) return;
+
+      setVisibleMap((v) => ({ ...v, [targetId]: false }));
+
+      scheduleTimer(() => {
+        const nextStack = stackRef.current.filter((m) => m.id !== targetId);
+        const newTopId = nextStack[nextStack.length - 1]?.id;
+        stackRef.current = nextStack;
+        setStack(nextStack);
+
+        setVisibleMap((v) => {
+          const copy = { ...v };
+          delete copy[targetId];
+          if (newTopId) {
+            copy[newTopId] = true;
+          }
+          return copy;
+        });
+      }, 200);
+    },
+    [scheduleTimer],
+  );
+
+  const closeAll = useCallback(() => {
+    setVisibleMap({});
+    scheduleTimer(() => {
+      stackRef.current = [];
+      setStack([]);
+    }, 200);
+  }, [scheduleTimer]);
 
   useEffect(() => {
     setDiscordiaModalController({

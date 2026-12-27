@@ -19,15 +19,17 @@ const MessageContextMenu = () => {
   const { startEditing, isEditMode } = MessageEditingBridge();
   const { getSettings } = useSettings();
 
-  const handleCopyMessage = (el) => {
-    const text = el.querySelector('.mes_text')?.innerText;
+  const handleCopyMessage = (el: Element) => {
+    const text = (el.querySelector('.mes_text') as HTMLElement | null)
+      ?.innerText;
+    if (typeof text !== 'string') return;
     navigator.clipboard.writeText(text).catch((err) => {
       dislog.error('Failed to copy text: ', err);
     });
   };
 
-  const getOriginalTools = () => {
-    const toolsElem = document.querySelector('.extraMesButtons');
+  const getOriginalTools = (messageEl: Element) => {
+    const toolsElem = messageEl.querySelector('.extraMesButtons');
     if (!toolsElem) return null;
 
     const children = Array.from(toolsElem.children);
@@ -77,6 +79,8 @@ const MessageContextMenu = () => {
       event.preventDefault();
       event.stopPropagation();
 
+      const originalTools = getOriginalTools(messageEl) ?? [];
+
       showContextMenu(event as unknown as React.MouseEvent, [
         {
           label: 'Edit Message',
@@ -89,8 +93,9 @@ const MessageContextMenu = () => {
             }
           },
         },
-        { label: '---', variant: 'separator' },
-        ...(getOriginalTools() || []),
+        ...(originalTools.length > 0
+          ? [{ label: '---', variant: 'separator' as const }, ...originalTools]
+          : []),
         {
           label: '---',
           variant: 'separator',

@@ -14,6 +14,7 @@ import {
 } from '../st/script';
 type SidebarAction =
   | { type: 'SET_OPEN'; open: boolean }
+  | { type: 'TOGGLE_OPEN' }
   | { type: 'REFRESH_START' }
   | {
       type: 'REFRESH_SUCCESS';
@@ -40,6 +41,8 @@ const sidebarReducer = (
   switch (action.type) {
     case 'SET_OPEN':
       return { ...state, open: action.open };
+    case 'TOGGLE_OPEN':
+      return { ...state, open: !state.open };
     case 'REFRESH_START':
       return { ...state, isLoadingChats: true };
     case 'REFRESH_SUCCESS':
@@ -111,6 +114,10 @@ export const useSidebarState = () => {
 
   const setOpen = useCallback((open: boolean) => {
     dispatch({ type: 'SET_OPEN', open });
+  }, []);
+
+  const toggleOpen = useCallback(() => {
+    dispatch({ type: 'TOGGLE_OPEN' });
   }, []);
 
   const refreshCharacters = useCallback(() => {
@@ -260,15 +267,21 @@ export const useSidebarState = () => {
     }
   }, [setOpen]);
 
+  // Event listeners pass payloads (e.g. chatId on CHAT_CHANGED) as the first
+  // arg, which must not leak into refreshChats's boolean forceRecent flag.
+  const handleChatEvent = useCallback(() => {
+    refreshChats(false);
+  }, [refreshChats]);
+
   const EventMap = useMemo(() => {
     return {
       [event_types.APP_READY]: handleFullRefresh,
-      [event_types.CHAT_CHANGED]: refreshChats,
-      [event_types.CHAT_DELETED]: refreshChats,
-      [event_types.CHAT_CREATED]: refreshChats,
-      [event_types.CHAT_RENAMED]: refreshChats,
-      [event_types.GROUP_CHAT_DELETED]: refreshChats,
-      [event_types.GROUP_CHAT_CREATED]: refreshChats,
+      [event_types.CHAT_CHANGED]: handleChatEvent,
+      [event_types.CHAT_DELETED]: handleChatEvent,
+      [event_types.CHAT_CREATED]: handleChatEvent,
+      [event_types.CHAT_RENAMED]: handleChatEvent,
+      [event_types.GROUP_CHAT_DELETED]: handleChatEvent,
+      [event_types.GROUP_CHAT_CREATED]: handleChatEvent,
       [event_types.SETTINGS_UPDATED]: handleSettingsUpdate,
       [event_types.CHARACTER_EDITED]: refreshCharacters,
       [event_types.CHARACTER_RENAMED]: refreshCharacters,
@@ -276,16 +289,18 @@ export const useSidebarState = () => {
       // Our own Events
       [DISCORDIA_EVENTS.ENTITY_CHANGED]: refreshCharacters,
       [DISCORDIA_EVENTS.HOME_BUTTON_CLICKED]: showRecentChats,
-      [DISCORDIA_EVENTS.CHAT_UPDATE]: refreshChats,
+      [DISCORDIA_EVENTS.CHAT_UPDATE]: handleChatEvent,
       [DISCORDIA_EVENTS.RECENTS_REFRESH]: refreshRecentChats,
+      [DISCORDIA_EVENTS.TOGGLE_SIDEBAR]: toggleOpen,
     };
   }, [
     handleFullRefresh,
-    refreshChats,
+    handleChatEvent,
     refreshCharacters,
     handleSettingsUpdate,
     showRecentChats,
     refreshRecentChats,
+    toggleOpen,
   ]);
 
   useSTEvents(EventMap);

@@ -18,12 +18,14 @@ type BackHandlerEntry = {
 interface BackHandlerProviderType {
   register: (id: string, callback: BackCallback, timeout?: number) => void;
   unregister: (id: string) => void;
+  isTop: (id: string) => boolean;
   bypassAndReload: () => void;
 }
 
 export const BackHandlerContext = createContext<BackHandlerProviderType>({
   register: () => {},
   unregister: () => {},
+  isTop: () => true,
   bypassAndReload: () => {},
 });
 
@@ -31,7 +33,7 @@ export const BackHandlerProvider = ({ children }: { children: ReactNode }) => {
   const stackRef = useRef<BackHandlerEntry[]>([]);
   const beforeUnloadAttachedRef = useRef(false);
   const resetTimerRef = useRef<number | null>(null);
-
+  const ignorePopCountRef = useRef(0);
   const ignoreUnloadRef = useRef(false);
 
   const beforeUnloadHandler = useCallback((e: BeforeUnloadEvent) => {
@@ -79,12 +81,31 @@ export const BackHandlerProvider = ({ children }: { children: ReactNode }) => {
 
       stackRef.current.splice(index, 1);
       detachBeforeUnload();
+
+      // Rewind the synthetic history entry when closed via UI rather than Back,
+      // so orphaned pushState entries don't accumulate.
+      const state = window.history.state as { handlerId?: string } | null;
+      if (state?.handlerId === id) {
+        ignorePopCountRef.current += 1;
+        window.history.back();
+      }
     },
     [detachBeforeUnload],
   );
 
+  const isTop = useCallback((id: string) => {
+    const stack = stackRef.current;
+    if (stack.length === 0) return true;
+    return stack[stack.length - 1]?.id === id;
+  }, []);
+
   useEffect(() => {
     const handlePopState = () => {
+      if (ignorePopCountRef.current > 0) {
+        ignorePopCountRef.current -= 1;
+        return;
+      }
+
       if (stackRef.current.length === 0) return;
 
       // Remove the top entry immediately so rapid back presses walk the stack correctly.
@@ -118,8 +139,8 @@ export const BackHandlerProvider = ({ children }: { children: ReactNode }) => {
   }, [beforeUnloadHandler, detachBeforeUnload]);
 
   const contextValue = useMemo(
-    () => ({ register, unregister, bypassAndReload }),
-    [register, unregister, bypassAndReload],
+    () => ({ register, unregister, isTop, bypassAndReload }),
+    [register, unregister, isTop, bypassAndReload],
   );
 
   return (

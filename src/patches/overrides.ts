@@ -1,6 +1,7 @@
 import video from '../../assets/cord.webm';
 import { disableDiscordia } from '../utils/discordiaUtils';
 import { plusMenuOpenStore } from '../services/plusMenuService';
+import { toggleSidebar } from './helpers';
 
 const splashTexts = [
   'Gathering your Characters...',
@@ -107,4 +108,11 @@ export const combineChatMenu = () => {
   } catch (error) {
     dislog.error('Failed to Apply Combine Chat Menu Patch:', error);
   }
+};
+
+export const patchTopbarToggle = () => {
+  const elem = document.querySelector('#extensionTopBarToggleSidebar');
+  if (!elem) return;
+
+  elem.addEventListener('click', toggleSidebar);
 };

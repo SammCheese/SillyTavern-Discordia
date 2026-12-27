@@ -17,10 +17,13 @@ export const mockModules: Record<string, Record<string, any>> = {
     you: { name: 'User' },
     eventSource: {
       on: vi.fn(),
+      emit: vi.fn(),
       removeListener: vi.fn(),
     },
+    saveSettingsDebounced: vi.fn(),
     event_types: {
       CHAT_CHANGED: 'CHAT_CHANGED',
+      EXTENSION_SETTINGS_LOADED: 'EXTENSION_SETTINGS_LOADED',
     },
   },
   '@scripts/utils': {
@@ -55,6 +58,14 @@ export const createMockImports = () => {
 
 export const setupGlobalImports = () => {
   (globalThis as any).imports = createMockImports();
+  (globalThis as any).dislog = {
+    log: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+    debug: vi.fn(),
+    important: vi.fn(),
+    custom: vi.fn(),
+  };
   (globalThis as any)._ = {
     debounce: (fn: (...args: unknown[]) => void) => fn,
   };
@@ -64,13 +75,14 @@ export const setupGlobalImports = () => {
     warning: vi.fn(),
     info: vi.fn(),
   };
+  const sharedExtensionSettings: Record<string, any> = {
+    discordia: {},
+  };
   (globalThis as any).SillyTavern = {
     getContext: () => ({
       imports: (globalThis as any).imports,
       saveSettingsDebounced: vi.fn(),
-      extensionSettings: {
-        discordia: {},
-      },
+      extensionSettings: sharedExtensionSettings,
     }),
     libs: {
       jquery: {
@@ -84,6 +96,7 @@ export const setupGlobalImports = () => {
         })),
       },
       lodash: {
+        debounce: (fn: any) => fn,
         default: {
           debounce: (fn: any) => fn,
         },

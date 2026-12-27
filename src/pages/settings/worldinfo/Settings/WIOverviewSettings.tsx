@@ -5,8 +5,7 @@ import GlobalWorldInfoSettings from '../Settings/GlobalWorldInfoSettings';
 import {
   deleteWorldInfo,
   getWorldInfoSettings,
-  selected_world_info,
-  world_names,
+  worldInfoModule,
 } from '../../../../st/worldInfo';
 import WIEntryContainer from './../components/WIEntryContainer';
 import { usePopup } from '../../../../providers/popupProvider';
@@ -21,23 +20,31 @@ interface WIOverviewSettingsProps {
 const WIOverviewSettings = ({ onSelectWorldInfo }: WIOverviewSettingsProps) => {
   const { openPopup, closePopup } = usePopup();
   const worldInfoSettings = useMemo(() => getWorldInfoSettings(), []);
-  const availableWorldInfos = world_names;
+  const [availableWorldInfos, setAvailableWorldInfos] = useState<string[]>(
+    () => [...(worldInfoModule.world_names ?? [])],
+  );
 
-  const [globalWorldInfo, setGlobalWorldInfo] = useState(
-    worldInfoSettings?.world_info?.globalSelect ?? selected_world_info ?? [],
+  const [globalWorldInfo, setGlobalWorldInfo] = useState<string[]>(
+    () =>
+      worldInfoSettings?.world_info?.globalSelect ??
+      worldInfoModule.selected_world_info ??
+      [],
   );
   const [settings, setSettings] = useState(worldInfoSettings);
 
-  const handleSettingsChange = (
-    key: string,
-    value: string | boolean | number | undefined,
-  ) => {
-    const updatedSettings = {
-      ...settings,
-      [key]: value,
-    };
-    setSettings(updatedSettings);
-  };
+  const handleSettingsChange = useCallback(
+    (key: string, value: string | boolean | number | undefined) => {
+      setSettings((prev) => {
+        const updatedSettings = {
+          ...prev,
+          [key]: value,
+        };
+        void saveWorldInfo(updatedSettings, globalWorldInfo);
+        return updatedSettings;
+      });
+    },
+    [globalWorldInfo],
+  );
 
   const activeEntries = useMemo(
     () => availableWorldInfos.filter((info) => globalWorldInfo.includes(info)),
@@ -78,6 +85,9 @@ const WIOverviewSettings = ({ onSelectWorldInfo }: WIOverviewSettingsProps) => {
           );
           setGlobalWorldInfo(updatedGlobalWorldInfo);
           await deleteWorldInfo(entry);
+          setAvailableWorldInfos((prev) =>
+            prev.filter((info) => info !== entry),
+          );
           await saveWorldInfo(settings, updatedGlobalWorldInfo);
           closePopup();
         },

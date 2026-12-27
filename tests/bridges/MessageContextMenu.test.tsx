@@ -152,4 +152,57 @@ describe('MessageContextMenu', () => {
       expect(menuContainer).toBeNull();
     });
   });
+
+  it('dispatches extra message tool clicks to the right-clicked message, not message #0', async () => {
+    document.body.innerHTML = `
+      <div id="chat">
+        <div class="mes" mesid="0" is_system="false">
+          <div class="extraMesButtons">
+            <div data-i18n="[title]Narrate" title="Narrate"></div>
+          </div>
+          <div class="mes_text">First message</div>
+        </div>
+        <div class="mes" mesid="1" is_system="false">
+          <div class="extraMesButtons">
+            <div data-i18n="[title]Narrate" title="Narrate"></div>
+          </div>
+          <div class="mes_text">Second message</div>
+        </div>
+      </div>
+    `;
+
+    const firstNarrateClick = vi.fn();
+    const secondNarrateClick = vi.fn();
+    document
+      .querySelector('.mes[mesid="0"] [title="Narrate"]')!
+      .addEventListener('click', firstNarrateClick);
+    document
+      .querySelector('.mes[mesid="1"] [title="Narrate"]')!
+      .addEventListener('click', secondNarrateClick);
+
+    render(
+      <SettingsProvider>
+        <ContextMenuProvider>
+          <MessageContextMenu />
+        </ContextMenuProvider>
+      </SettingsProvider>,
+    );
+
+    const secondMessage = document.querySelector('.mes[mesid="1"]')!;
+    fireEvent.contextMenu(secondMessage);
+
+    await waitFor(() => {
+      expect(document.querySelector('[class*="context-menu"]')).toBeTruthy();
+    });
+
+    const narrateOption = Array.from(
+      document.querySelectorAll('[role="menuitem"]'),
+    ).find((el) => el.textContent?.includes('Narrate'));
+    if (!narrateOption) throw new Error('Narrate option not found');
+
+    fireEvent.click(narrateOption);
+
+    expect(firstNarrateClick).not.toHaveBeenCalled();
+    expect(secondNarrateClick).toHaveBeenCalledTimes(1);
+  });
 });

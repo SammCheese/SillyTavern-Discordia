@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
   changeMainAPI,
@@ -6,8 +6,6 @@ import {
   eventSource,
   event_types,
 } from '../../../../st/script';
-const { lodash } = SillyTavern.libs;
-const _ = lodash;
 
 export interface ConnectionProfile {
   id: string;
@@ -33,28 +31,71 @@ export interface ConnectionProfile {
   exclude?: string[];
 }
 
-/*interface ConnectionManagerContextType {
-  profiles: ConnectionProfile[];
-  selectedProfile: string;
-}*/
 export type MainAPIValues =
   'kobold' | 'openai' | 'novel' | 'textgenerationwebui' | 'koboldhorde';
 
-const { getContext } = SillyTavern;
+interface ConnectionManagerSettings {
+  profiles: ConnectionProfile[];
+  selectedProfile: string;
+}
+
+const getConnectionManagerSettings = (): ConnectionManagerSettings | null => {
+  const settings = SillyTavern.getContext().extensionSettings
+    ?.connectionManager as ConnectionManagerSettings | undefined;
+  return settings ?? null;
+};
+
+const ensureConnectionManagerSettings = (): ConnectionManagerSettings => {
+  const extSettings = SillyTavern.getContext().extensionSettings;
+  if (!extSettings.connectionManager) {
+    extSettings.connectionManager = {
+      profiles: [],
+      selectedProfile: '',
+    };
+  }
+  return extSettings.connectionManager as ConnectionManagerSettings;
+};
+
+const createDebouncedEmitter = () => {
+  const lodash = SillyTavern?.libs?.lodash;
+  if (typeof lodash?.debounce === 'function') {
+    return lodash.debounce((profile: ConnectionProfile) => {
+      eventSource.emit(event_types.CONNECTION_PROFILE_UPDATED, profile);
+    }, 300);
+  }
+
+  let timer: number | null = null;
+  const debounced = (profile: ConnectionProfile) => {
+    if (timer !== null) clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      timer = null;
+      eventSource.emit(event_types.CONNECTION_PROFILE_UPDATED, profile);
+    }, 300);
+  };
+  debounced.cancel = () => {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  };
+  return debounced;
+};
 
 export const useConnectionManager = () => {
   const [profilesState, setProfilesState] = useState<ConnectionProfile[]>(
-    () => {
-      return getContext().extensionSettings.connectionManager.profiles || [];
-    },
+    () => getConnectionManagerSettings()?.profiles || [],
   );
   const [selectedProfileIdState, setSelectedProfileIdState] = useState<string>(
-    () => {
-      return (
-        getContext().extensionSettings.connectionManager.selectedProfile || ''
-      );
-    },
+    () => getConnectionManagerSettings()?.selectedProfile || '',
   );
+
+  const emitProfileUpdated = useMemo(() => createDebouncedEmitter(), []);
+
+  useEffect(() => {
+    return () => {
+      emitProfileUpdated.cancel?.();
+    };
+  }, [emitProfileUpdated]);
 
   const getSelectedProfile = (): ConnectionProfile | undefined => {
     return profilesState.find(
@@ -63,18 +104,17 @@ export const useConnectionManager = () => {
   };
 
   const getCurrentApi = useCallback((): MainAPIValues => {
-    return getContext().mainApi as MainAPIValues;
+    return SillyTavern.getContext().mainApi as MainAPIValues;
   }, []);
 
   const setProfiles = useCallback((newProfiles: ConnectionProfile[]) => {
     setProfilesState(newProfiles);
-    getContext().extensionSettings.connectionManager.profiles = newProfiles;
+    ensureConnectionManagerSettings().profiles = newProfiles;
   }, []);
 
   const setSelectedProfile = useCallback((profileId: string) => {
     setSelectedProfileIdState(profileId);
-    getContext().extensionSettings.connectionManager.selectedProfile =
-      profileId;
+    ensureConnectionManagerSettings().selectedProfile = profileId;
     eventSource.emit(event_types.CONNECTION_PROFILE_LOADED, profileId);
   }, []);
 
@@ -110,9 +150,7 @@ export const useConnectionManager = () => {
     );
     setProfiles(updatedProfiles);
     saveSettingsDebounced();
-    _.debounce(() => {
-      eventSource.emit(event_types.CONNECTION_PROFILE_UPDATED, updatedProfile);
-    }, 300)();
+    emitProfileUpdated(updatedProfile);
   };
 
   return {

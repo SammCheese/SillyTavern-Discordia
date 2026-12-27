@@ -1,17 +1,22 @@
 import { applyPatch, patches, revertPatch, unpatchAll } from '../patches';
-
+import { findExtension } from '../st/extensions';
 import { saveSettingsDebounced } from '../st/script';
+
+const DISCORDIA_EXTENSION_ID = 'third-party/SillyTavern-Discordia';
+
 const disableDiscordia = async (permanent = false) => {
   // First attempt to disable the extension the normal way
   try {
     if (permanent) {
       const settings = SillyTavern.getContext().extensionSettings;
-
-      (SillyTavern.getContext().extensionSettings
-        .disabledExtensions as string[]) = [
-        ...(settings.disabledExtensions || []),
-        'SillyTavern-Discordia',
-      ];
+      const extName =
+        findExtension?.('SillyTavern-Discordia')?.name ||
+        DISCORDIA_EXTENSION_ID;
+      const disabled = new Set<string>(
+        (settings.disabledExtensions as string[]) || [],
+      );
+      disabled.add(extName);
+      (settings.disabledExtensions as string[]) = Array.from(disabled);
 
       await saveSettingsDebounced();
     }
@@ -21,7 +26,9 @@ const disableDiscordia = async (permanent = false) => {
     await unpatchAll();
     // Remove the Stylesheets to prevent UI conflicts
     document.getElementById('third-party_SillyTavern-Discordia-css')?.remove();
-    // Remove the root container to unmount React
+    // Unmount React cleanly before removing the root container so effects/listeners detach
+    window.discordia.__root?.unmount();
+    window.discordia.__root = undefined;
     document.getElementById('discordia-root')?.remove();
 
     // Remove preload elements
@@ -36,6 +43,8 @@ const disableDiscordia = async (permanent = false) => {
 };
 
 const addDiscordiaRestoreButton = () => {
+  if (document.getElementById('discordia-restore-drawer')) return;
+
   const container = document.createElement('div');
   container.className = 'drawer';
   container.id = 'discordia-restore-drawer';
@@ -59,7 +68,6 @@ const addDiscordiaRestoreButton = () => {
     container.remove();
   });
 
-  container.appendChild(icon);
   (document.getElementById('top-settings-holder') || document.body).appendChild(
     container,
   );

@@ -50,4 +50,29 @@ describe('Slider', () => {
     expect(rangeInput.value).toBe('50');
     expect(onChange).toHaveBeenCalledWith(50);
   });
+
+  it('syncs displayed value when controlled value prop changes', () => {
+    const { rerender } = render(<Slider min={0} max={100} step={1} value={25} />);
+
+    const rangeInput = screen.getByRole('slider') as HTMLInputElement;
+    const numberInput = screen.getByRole('spinbutton') as HTMLInputElement;
+    expect(rangeInput.value).toBe('25');
+
+    rerender(<Slider min={0} max={100} step={1} value={80} />);
+
+    expect(rangeInput.value).toBe('80');
+    expect(numberInput.value).toBe('80');
+  });
+
+  it('commits range changes triggered via keyboard arrows', () => {
+    const onChange = vi.fn();
+
+    render(<Slider min={0} max={100} step={1} value={20} onChange={onChange} />);
+
+    const rangeInput = screen.getByRole('slider') as HTMLInputElement;
+    fireEvent.change(rangeInput, { target: { value: '21' } });
+    fireEvent.keyUp(rangeInput, { key: 'ArrowRight' });
+
+    expect(onChange).toHaveBeenCalledWith(21);
+  });
 });

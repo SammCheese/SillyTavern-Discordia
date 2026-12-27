@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom';
 import BottomSheet from '../common/BottomSheet/BottomSheet';
 import ErrorBoundary from '../common/ErrorBoundary/ErrorBoundary';
 import { useBackHandler } from '../../hooks/useBackHandler';
+import { useOptionalPlatform } from '../../providers/platformProvider';
 import { useStore } from '../../utils/store';
 import {
   buildPlusMenuModel,
@@ -148,7 +149,8 @@ const MenuLevel = ({
  */
 const PlusMenu = () => {
   const open = useStore(plusMenuOpenStore);
-  const isMobile = window.innerWidth <= 768;
+  const platform = useOptionalPlatform();
+  const isMobile = platform?.isSmallScreen ?? window.innerWidth <= 768;
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   const close = useCallback(() => plusMenuOpenStore.set(false), []);
@@ -169,17 +171,20 @@ const PlusMenu = () => {
     [open],
   );
 
+  const isTopHandler = useBackHandler(open && !isMobile, close);
+
   useEffect(() => {
     if (!open || isMobile) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
+      if (e.key === 'Escape' && isTopHandler()) {
+        e.preventDefault();
+        close();
+      }
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [open, isMobile, close]);
-
-  useBackHandler(open && !isMobile, close);
+  }, [open, isMobile, isTopHandler, close]);
 
   // Position above the "+" button with top/left after measuring. Never use
   // bottom/right insets here: ST transforms <html> (see

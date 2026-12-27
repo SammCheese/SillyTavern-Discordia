@@ -7,7 +7,7 @@ import { savePersonasData } from './helper';
 import { DISCORDIA_EVENTS } from '../../../events/eventTypes';
 
 import { eventSource } from '../../../st/script';
-import { user_avatar } from '../../../st/personas';
+import { personasModule } from '../../../st/personas';
 const SettingsFrame = lazy(() => import('../base/Base'));
 
 type SillyPersona = Record<string, string>;
@@ -38,7 +38,7 @@ const PersonaSettings = () => {
     }));
   });
   const [selectedPersona, setSelectedPersona] = useState<string>(
-    user_avatar || 'user-default.png',
+    () => personasModule.user_avatar || 'user-default.png',
   );
   const [defaultPersona, setDefaultPersona] = useState<string>(
     SillyTavern.getContext().powerUserSettings.default_persona ||

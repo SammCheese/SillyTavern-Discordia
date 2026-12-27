@@ -4,12 +4,11 @@ import { textgen_settings_schema } from '../data/samplers';
 import SettingsRow from '../components/SettingsRow';
 import Select from '../../../../components/common/Select/Select';
 
-import { amount_gen, max_context } from '../../../../st/script';
+import { scriptModule } from '../../../../st/script';
 import {
   textgenerationwebui_preset_names,
   textgenerationwebui_presets,
 } from '../../../../st/textGenSettings';
-const context = SillyTavern.getContext();
 
 const SCRIPT_SETTING_IDS = [
   'max_context',
@@ -18,12 +17,15 @@ const SCRIPT_SETTING_IDS = [
 ] as const;
 
 const TextCompletionSamplerSettings = () => {
-  const [settings, setSettings] = useState<Record<string, unknown>>(() => ({
-    ...context.textCompletionSettings,
-    amount_gen,
-    max_context,
-    max_context_unlocked: context.powerUserSettings.max_context_unlocked,
-  }));
+  const [settings, setSettings] = useState<Record<string, unknown>>(() => {
+    const context = SillyTavern.getContext();
+    return {
+      ...context.textCompletionSettings,
+      amount_gen: scriptModule.amount_gen,
+      max_context: scriptModule.max_context,
+      max_context_unlocked: context.powerUserSettings.max_context_unlocked,
+    };
+  });
   const [presets] = useState(
     (textgenerationwebui_preset_names ?? []).map((name) => ({
       value: name,
@@ -31,11 +33,12 @@ const TextCompletionSamplerSettings = () => {
     })),
   );
   const [preset, setPreset] = useState<string>(
-    context.textCompletionSettings.preset || '',
+    () => SillyTavern.getContext().textCompletionSettings.preset || '',
   );
 
   const onChange = useCallback(
     (id: string, value: number | boolean | string) => {
+      const context = SillyTavern.getContext();
       setSettings((previousSettings) => ({ ...previousSettings, [id]: value }));
 
       if (
@@ -79,6 +82,7 @@ const TextCompletionSamplerSettings = () => {
   }, [onChange, settings]);
 
   const handlePresetChange = useCallback((value: string | number) => {
+    const context = SillyTavern.getContext();
     const selected =
       textgenerationwebui_presets[
         textgenerationwebui_preset_names.indexOf(value as string)

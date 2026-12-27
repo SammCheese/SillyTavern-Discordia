@@ -286,6 +286,11 @@ const getEventWrapperMap = (eventName: string) => {
 
 const on = (event: DiscordiaEventName, callback: DiscordiaEventCallback) => {
   const wrappers = getEventWrapperMap(event);
+  const existing = wrappers.get(callback);
+
+  if (existing) {
+    eventTarget.removeEventListener(event, existing);
+  }
 
   const listener: EventListener = (evt: Event) => {
     callback((evt as CustomEvent).detail);
@@ -295,8 +300,10 @@ const on = (event: DiscordiaEventName, callback: DiscordiaEventCallback) => {
   eventTarget.addEventListener(event, listener);
 
   return () => {
-    eventTarget.removeEventListener(event, listener);
-    wrappers.delete(callback);
+    if (wrappers.get(callback) === listener) {
+      eventTarget.removeEventListener(event, listener);
+      wrappers.delete(callback);
+    }
   };
 };
 
@@ -338,6 +345,21 @@ const emit = (event: DiscordiaEventName, payload?: unknown) => {
   }
 };
 
+const HtmlElementHost = ({ element }: { element: HTMLElement }) => {
+  return createElement('div', {
+    className: 'h-full w-full overflow-auto',
+    ref: (host: HTMLDivElement | null) => {
+      if (!host) return;
+      host.replaceChildren(element);
+      return () => {
+        if (element.parentNode === host) {
+          host.removeChild(element);
+        }
+      };
+    },
+  });
+};
+
 const asReactNode = (content: DiscordiaRenderable): ReactNode => {
   if (typeof content === 'string') {
     return createElement(
@@ -348,10 +370,7 @@ const asReactNode = (content: DiscordiaRenderable): ReactNode => {
   }
 
   if (content instanceof HTMLElement) {
-    return createElement('div', {
-      className: 'h-full w-full overflow-auto',
-      dangerouslySetInnerHTML: { __html: content.outerHTML },
-    });
+    return createElement(HtmlElementHost, { element: content });
   }
 
   return content;

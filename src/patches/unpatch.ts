@@ -1,3 +1,5 @@
+import { toggleSidebar } from './helpers';
+
 export {};
 
 export const unangleSendButton = () => {
@@ -33,4 +35,11 @@ export const unpatchCombinedChatMenu = () => {
   } catch (error) {
     dislog.error('Failed to Undo Combined Chat Menu Patch:', error);
   }
+};
+
+export const unpatchTopbarToggle = () => {
+  const elem = document.querySelector('#extensionTopBarToggleSidebar');
+  if (!elem) return;
+
+  elem.removeEventListener('click', toggleSidebar);
 };

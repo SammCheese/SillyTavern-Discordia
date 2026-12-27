@@ -16,6 +16,7 @@ import ContextMenuList from '../components/common/ContextMenuEntry/ContextMenuEn
 import ErrorBoundary from '../components/common/ErrorBoundary/ErrorBoundary';
 import BottomSheet from '../components/common/BottomSheet/BottomSheet';
 import { useBackHandler } from '../hooks/useBackHandler';
+import { useOptionalPlatform } from './platformProvider';
 
 export const ContextMenuContext = createContext<{
   showContextMenu: (e: MouseEvent, items: ContextMenuItem[]) => void;
@@ -36,12 +37,18 @@ export function ContextMenuProvider({ children }: { children: ReactNode }) {
   const [menuItems, setMenuItems] = useState<ContextMenuItem[] | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const openedAtRef = useRef(0);
+  const closeTimerRef = useRef<number | null>(null);
 
-  const isMobile = window.innerWidth <= 768;
+  const platform = useOptionalPlatform();
+  const isMobile = platform?.isSmallScreen ?? window.innerWidth <= 768;
 
   const closeContextMenu = useCallback(() => {
     setIsVisible(false);
-    setTimeout(() => {
+    if (closeTimerRef.current !== null) {
+      clearTimeout(closeTimerRef.current);
+    }
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
       setIsRendered(false);
     }, 300);
   }, []);
@@ -50,6 +57,11 @@ export function ContextMenuProvider({ children }: { children: ReactNode }) {
     (e: MouseEvent, items: ContextMenuItem[]) => {
       e.preventDefault();
       e.stopPropagation();
+
+      if (closeTimerRef.current !== null) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
 
       if (window.getSelection) {
         window.getSelection()?.removeAllRanges();
@@ -92,6 +104,16 @@ export function ContextMenuProvider({ children }: { children: ReactNode }) {
     }
   }, [isRendered, isMobile, clickPosition, menuItems]);
 
+  const isTopHandler = useBackHandler(isVisible, closeContextMenu);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
+
   useEffect(() => {
     // Mobile uses BottomSheet, which owns its backdrop/Escape/drag closing;
     // these window-level listeners would close it while scrolling the sheet.
@@ -107,8 +129,9 @@ export function ContextMenuProvider({ children }: { children: ReactNode }) {
     const handleScroll = () =>
       isVisible && pastGracePeriod() && closeContextMenu();
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (isVisible) closeContextMenu();
+      if (e.key === 'Escape' && isVisible && isTopHandler()) {
+        e.preventDefault();
+        closeContextMenu();
       }
     };
 
@@ -125,7 +148,7 @@ export function ContextMenuProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('contextmenu', handleClick);
       window.removeEventListener('keydown', handleEscape);
     };
-  }, [isVisible, isMobile, closeContextMenu]);
+  }, [isVisible, isMobile, isTopHandler, closeContextMenu]);
 
   const desktopContainerClass =
     'fixed z-70 min-w-[180px] max-w-[300px] border border-darker rounded-lg shadow-lg p-1 animate-in fade-in zoom-in-95 duration-100';
@@ -141,8 +164,6 @@ export function ContextMenuProvider({ children }: { children: ReactNode }) {
   const handleClick = useCallback((e: MouseEvent) => {
     e.stopPropagation();
   }, []);
-
-  useBackHandler(isVisible, closeContextMenu);
 
   const contextValue = useMemo(
     () => ({

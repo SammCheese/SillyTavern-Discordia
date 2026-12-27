@@ -4,6 +4,7 @@ import {
   useSidebarData,
   useSidebarUi,
 } from '../../providers/contentProviders/sidebarStateProvider';
+import { useOptionalPlatform } from '../../providers/platformProvider';
 
 const ProfileMount = lazy(() => import('../ProfileMount/ProfileMount'));
 const ChannelBar = lazy(() => import('../channels/ChannelBar'));
@@ -12,11 +13,16 @@ const ServerBar = lazy(() => import('../servers/ServerBar'));
 const SideBar = () => {
   const { open, setOpen } = useSidebarUi();
   const { icons } = useSidebarData();
+  const platform = useOptionalPlatform();
+  const isDrawerMode = (platform?.screenWidth ?? window.innerWidth) <= 1000;
+
   const handleBack = useCallback(() => {
     setOpen(false);
   }, [setOpen]);
 
-  useBackHandler(open, handleBack, 200);
+  // Only register a back handler when the sidebar behaves as a slide-over drawer;
+  // on desktop it stays open permanently and would otherwise arm beforeunload.
+  useBackHandler(open && isDrawerMode, handleBack, 200);
 
   return (
     <div

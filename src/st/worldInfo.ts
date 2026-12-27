@@ -8,10 +8,5 @@ const mod = await imports('@scripts/worldInfo');
 /** Live module namespace — use to read ST bindings that get reassigned at runtime. */
 export const worldInfoModule = mod;
 
-export const {
-  getWorldInfoSettings,
-  world_names,
-  deleteWorldInfoEntry,
-  deleteWorldInfo,
-  selected_world_info,
-} = mod;
+export const { getWorldInfoSettings, deleteWorldInfoEntry, deleteWorldInfo } =
+  mod;

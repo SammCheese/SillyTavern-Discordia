@@ -1,4 +1,12 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent,
+} from 'react';
 
 interface SliderProps {
   min?: number | undefined;
@@ -8,39 +16,123 @@ interface SliderProps {
   onChange?: (value: number) => void;
 }
 
-const _ = window._;
+type DebouncedFn<T extends (...args: never[]) => void> = T & {
+  cancel?: () => void;
+  flush?: () => void;
+};
+
+const createDebounced = <T extends (...args: never[]) => void>(
+  fn: T,
+  waitMs: number,
+): DebouncedFn<T> => {
+  const debounce =
+    SillyTavern?.libs?.lodash?.debounce ?? window._?.debounce ?? null;
+  if (typeof debounce === 'function') {
+    return debounce(fn, waitMs) as DebouncedFn<T>;
+  }
+
+  let timer: number | null = null;
+  let lastArgs: Parameters<T> | null = null;
+
+  const debounced = ((...args: Parameters<T>) => {
+    lastArgs = args;
+    if (timer !== null) clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      timer = null;
+      const pending = lastArgs;
+      lastArgs = null;
+      if (pending) fn(...pending);
+    }, waitMs);
+  }) as DebouncedFn<T>;
+
+  debounced.cancel = () => {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    lastArgs = null;
+  };
+
+  debounced.flush = () => {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+      const pending = lastArgs;
+      lastArgs = null;
+      if (pending) fn(...pending);
+    }
+  };
+
+  return debounced;
+};
+
+const COMMIT_KEYS = new Set([
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUp',
+  'ArrowDown',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+]);
 
 const Slider = ({ min, max, step, value, onChange }: SliderProps) => {
-  const [, setVal] = useState<number>(value || 0);
-  const [localValue, setLocalValue] = useState<string>(String(value || 0));
+  const propValueStr = String(value ?? 0);
+  const [prevPropValue, setPrevPropValue] = useState<string>(propValueStr);
+  const [localValue, setLocalValue] = useState<string>(propValueStr);
+
+  // Sync when the external controlled value changes (e.g. preset/profile switch).
+  if (prevPropValue !== propValueStr) {
+    setPrevPropValue(propValueStr);
+    setLocalValue(propValueStr);
+  }
 
   const debouncedOnChange = useMemo(
     () =>
-      _.debounce((value: number) => {
-        onChange?.(value);
-      }, 1500),
+      createDebounced((nextValue: number) => {
+        onChange?.(nextValue);
+      }, 250),
     [onChange],
   );
 
-  const doLocalChange = useCallback(
-    (e) => {
-      if (isNaN(Number(e.target.value))) return;
-      setLocalValue(e.target.value);
+  useEffect(() => {
+    return () => {
+      debouncedOnChange.flush?.();
+    };
+  }, [debouncedOnChange]);
+
+  const doLocalChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
+    if (isNaN(Number(e.target.value))) return;
+    setLocalValue(e.target.value);
+  }, []);
+
+  const commitValue = useCallback(
+    (rawValue: string) => {
+      if (rawValue === '' || isNaN(Number(rawValue))) return;
+      let newValue: number = Number(rawValue);
+
+      if (min !== undefined && newValue < min) newValue = min;
+      if (max !== undefined && newValue > max) newValue = max;
+
+      setLocalValue(String(newValue));
+      debouncedOnChange(newValue);
     },
-    [setLocalValue],
+    [debouncedOnChange, max, min],
   );
 
   const handleChange = useCallback(() => {
-    if (isNaN(Number(localValue))) return;
-    let newValue: number = Number(localValue);
+    commitValue(localValue);
+  }, [commitValue, localValue]);
 
-    if (min !== undefined && Number(localValue) < min) newValue = min;
-    if (max !== undefined && Number(localValue) > max) newValue = max;
-
-    setVal(newValue);
-    setLocalValue(String(newValue));
-    debouncedOnChange(newValue);
-  }, [debouncedOnChange, localValue, max, min]);
+  const handleRangeKeyUp = useCallback(
+    (e: KeyboardEvent<HTMLInputElement>) => {
+      if (COMMIT_KEYS.has(e.key)) {
+        commitValue(e.currentTarget.value);
+      }
+    },
+    [commitValue],
+  );
 
   return (
     <div className="flex flex-col gap-2">
@@ -54,6 +146,8 @@ const Slider = ({ min, max, step, value, onChange }: SliderProps) => {
           value={localValue}
           onChange={doLocalChange}
           onPointerUp={handleChange}
+          onKeyUp={handleRangeKeyUp}
+          onBlur={handleChange}
         />
 
         <div className="w-full text-center">
@@ -65,7 +159,6 @@ const Slider = ({ min, max, step, value, onChange }: SliderProps) => {
             max={max}
             min={min}
             onChange={doLocalChange}
-            onInput={doLocalChange}
             onBlur={handleChange}
           />
         </div>

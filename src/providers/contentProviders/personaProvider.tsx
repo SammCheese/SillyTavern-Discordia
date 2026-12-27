@@ -18,7 +18,6 @@ import {
 import {
   getUserAvatars,
   setUserAvatar,
-  user_avatar,
   personasModule,
 } from '../../st/personas';
 import { power_user } from '../../st/powerUser';
@@ -39,7 +38,7 @@ interface PersonaProviderProps {
 export const PersonaProvider = ({ children }: PersonaProviderProps) => {
   const [personas, setPersonas] = useState<Persona[]>([]);
   const [currentPersona, setCurrentPersona] = useState<Persona | null>(() => {
-    const avatar = user_avatar || 'user-default.png';
+    const avatar = personasModule.user_avatar || 'user-default.png';
     const personaName =
       SillyTavern.getContext().powerUserSettings.personas?.[avatar] || avatar;
     return {

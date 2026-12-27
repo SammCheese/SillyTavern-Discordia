@@ -36,8 +36,10 @@ const MessageEditingBridge = (message?: BridgeMessage) => {
   const [editingMessageId, setEditingMessageId] = useState<number | null>(null);
   const [editingMessageContent, setEditingMessageContent] = useState('');
   const [isEditMode, setIsEditMode] = useState(false);
-  const [originalInputContent, setOriginalInputContent] = useState('');
   const [sendButtonDisabled, setSendButtonDisabled] = useState(false);
+  const editingMessageIdRef = useRef<number | null>(null);
+  const originalInputContentRef = useRef('');
+  const isEditModeRef = useRef(false);
   const captureHandlersRef = useRef<{
     click?: EventListener;
     submit?: EventListener;
@@ -92,11 +94,6 @@ const MessageEditingBridge = (message?: BridgeMessage) => {
     setEditingMessageContent(value);
   }, []);
 
-  const syncNativeEditTextarea = useCallback(() => {
-    if (editingMessageId === null) return;
-    syncNativeEditTextareaById(editingMessageId);
-  }, [editingMessageId, syncNativeEditTextareaById]);
-
   const cleanupBridgeUi = useCallback(
     (restoreInput: boolean, messageIdOverride?: number) => {
       $('#send_form').off(BANNER_EVENTS_NS);
@@ -108,22 +105,26 @@ const MessageEditingBridge = (message?: BridgeMessage) => {
       if (restoreInput) {
         const inputField = $('textarea#send_textarea');
         inputField
-          .val(originalInputContent)
+          .val(originalInputContentRef.current)
           .trigger('input', { source: 'discordia-main-input' })
           .trigger('focus');
       }
 
-      const targetMessageId = messageIdOverride ?? editingMessageId;
+      const targetMessageId = messageIdOverride ?? editingMessageIdRef.current;
       if (targetMessageId !== null && targetMessageId !== undefined) {
         $(`.mes[mesid="${targetMessageId}"]`).removeClass('discordia-editing');
       }
+
+      editingMessageIdRef.current = null;
+      originalInputContentRef.current = '';
+      isEditModeRef.current = false;
 
       setIsEditMode(false);
       setSendButtonDisabled(false);
       setEditingMessageId(null);
       setEditingMessageContent('');
     },
-    [editingMessageId, originalInputContent, unbindCaptureSubmitHandlers],
+    [unbindCaptureSubmitHandlers],
   );
 
   const submitEditById = useCallback(
@@ -142,10 +143,11 @@ const MessageEditingBridge = (message?: BridgeMessage) => {
   );
 
   const submitEdit = useCallback(() => {
-    if (editingMessageId === null) return;
+    const activeId = editingMessageIdRef.current;
+    if (activeId === null) return;
 
-    submitEditById(editingMessageId);
-  }, [editingMessageId, submitEditById]);
+    submitEditById(activeId);
+  }, [submitEditById]);
 
   const cancelEditingById = useCallback(
     (messageId: number) => {
@@ -167,9 +169,10 @@ const MessageEditingBridge = (message?: BridgeMessage) => {
   );
 
   const cancelEditing = useCallback(() => {
-    if (editingMessageId === null) return;
-    cancelEditingById(editingMessageId);
-  }, [cancelEditingById, editingMessageId]);
+    const activeId = editingMessageIdRef.current;
+    if (activeId === null) return;
+    cancelEditingById(activeId);
+  }, [cancelEditingById]);
 
   const bindBridgeEvents = useCallback(
     (activeMessageId: number) => {
@@ -180,7 +183,7 @@ const MessageEditingBridge = (message?: BridgeMessage) => {
       inputField
         .off(`input${BANNER_EVENTS_NS}`)
         .on(`input${BANNER_EVENTS_NS}`, () => {
-          syncNativeEditTextarea();
+          syncNativeEditTextareaById(activeMessageId);
         });
 
       banner
@@ -265,7 +268,7 @@ const MessageEditingBridge = (message?: BridgeMessage) => {
     [
       cancelEditingById,
       submitEditById,
-      syncNativeEditTextarea,
+      syncNativeEditTextareaById,
       unbindCaptureSubmitHandlers,
     ],
   );
@@ -276,7 +279,7 @@ const MessageEditingBridge = (message?: BridgeMessage) => {
       const id = getMessageId(targetMessage);
       if (id === null) return;
 
-      if (isEditMode) {
+      if (isEditModeRef.current) {
         cancelEditing();
       }
 
@@ -293,7 +296,7 @@ const MessageEditingBridge = (message?: BridgeMessage) => {
       <div id="${BANNER_ID}" class="editing-banner">
         <span>Editing message #${id}</span>
         <button class="discordia-cancel-edit" data-action="cancel" type="button">
-          <div class="fa-icon fa-solid fa-circle-xmark" />
+          <div class="fa-icon fa-solid fa-circle-xmark"></div>
         </button>
       </div>
     `;
@@ -305,7 +308,12 @@ const MessageEditingBridge = (message?: BridgeMessage) => {
 
       nativeEditTextarea.css({ display: 'none' });
 
-      setOriginalInputContent(String(inputField.val() ?? ''));
+      // Update refs synchronously before binding DOM handlers so callbacks
+      // never read stale closure values prior to React's next render.
+      originalInputContentRef.current = String(inputField.val() ?? '');
+      editingMessageIdRef.current = id;
+      isEditModeRef.current = true;
+
       setEditingMessageId(id);
       setEditingMessageContent(nativeText);
       setIsEditMode(true);
@@ -319,7 +327,7 @@ const MessageEditingBridge = (message?: BridgeMessage) => {
 
       bindBridgeEvents(id);
     },
-    [bindBridgeEvents, cancelEditing, isEditMode, message],
+    [bindBridgeEvents, cancelEditing, message],
   );
 
   const handleEscapeKey = useCallback(

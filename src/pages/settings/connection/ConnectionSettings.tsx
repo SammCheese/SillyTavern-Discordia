@@ -7,6 +7,7 @@ import {
 } from './hooks/connectionManager';
 
 import { CONNECT_API_MAP } from '../../../st/script';
+import ProfileActions from './components/ProfileActions';
 const SettingsFrame = lazy(() => import('../base/Base'));
 const TextGenerationSettings = lazy(
   () => import('./apis/TextCompletion/TextCompletion'),
@@ -119,6 +120,8 @@ const ConnectionSettings = () => {
           value={selectedProfileId}
           onChange={handleProfileChange}
         />
+
+        <ProfileActions />
 
         <Divider />
 
