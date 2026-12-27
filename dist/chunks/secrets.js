@@ -1,1 +1,1 @@
-import{G as e}from"../bundle.js";const s=await e("@scripts/secrets"),{getSecretLabelById:t}=s;export{t as g};
+import{G as e}from"./index.js";const s=await e("@scripts/secrets"),{getSecretLabelById:t}=s;export{t as g};

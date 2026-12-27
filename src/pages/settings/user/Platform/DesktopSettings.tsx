@@ -67,28 +67,23 @@ const DesktopSettingsMenu = ({
   onSearchQueryChange,
   onSelectItem,
 }: DesktopSettingsMenuProps) => {
-  const hasResults = categories.some((category) => category.items.length > 0);
+  const categoriesWithHandlers = categories
+    .map((category) => {
+      const visibleItems = category.items.filter((item) =>
+        item.visibilityCondition ? item.visibilityCondition() : true,
+      );
 
-  const visibleCategories = categories.filter(
-    (category) => category.items.length > 0,
-  );
+      return {
+        ...category,
+        items: visibleItems.map((item) => ({
+          ...item,
+          onClick: () => onSelectItem(item),
+        })),
+      };
+    })
+    .filter((category) => category.items.length > 0);
 
-  const categoriesWithHandlers = visibleCategories.map((category) => {
-    const visibleItems = category.items.filter(async (item) => {
-      if (item.visibilityCondition) {
-        return await item.visibilityCondition();
-      }
-      return true;
-    });
-
-    return {
-      ...category,
-      items: visibleItems.map((item) => ({
-        ...item,
-        onClick: () => onSelectItem(item),
-      })),
-    };
-  });
+  const hasResults = categoriesWithHandlers.length > 0;
 
   return (
     <div
@@ -133,7 +128,7 @@ const DesktopSettingsMenu = ({
         </div>
       </div>
 
-      <div className="w-full p-6 ">
+      <div className="w-full p-6 overflow-y-auto">
         {!hasResults && (
           <div className="text-center opacity-50">
             <div className="text-2xl mb-2">No matches found</div>

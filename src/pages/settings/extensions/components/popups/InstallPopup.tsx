@@ -17,15 +17,30 @@ const InstallPopup = ({ onClose, onInstall }: InstallPopupProps) => {
   const [url, setUrl] = useState('');
   const [branch, setBranch] = useState('');
   const [localOnly, setLocalOnly] = useState(false);
+  const [isInstalling, setIsInstalling] = useState(false);
 
   const handleInstall = useCallback(async () => {
-    if (!url) {
-      toastr.warning('What are you doing? Enter a URL!');
+    const trimmedUrl = url.trim();
+    if (!trimmedUrl) {
+      toastr.warning('Enter a repository URL.');
       return;
     }
-    await installExtension(url, !localOnly, branch || undefined);
-    closePopup();
-    onInstall?.();
+
+    setIsInstalling(true);
+    try {
+      await installExtension(
+        trimmedUrl,
+        !localOnly,
+        branch.trim() || undefined,
+      );
+      closePopup();
+      onInstall?.();
+    } catch (error) {
+      dislog.error('Failed to install extension:', error);
+      toastr.error('Could not install extension.');
+    } finally {
+      setIsInstalling(false);
+    }
   }, [url, branch, localOnly, closePopup, onInstall]);
 
   const handleClose = useCallback(() => {
@@ -78,8 +93,12 @@ const InstallPopup = ({ onClose, onInstall }: InstallPopupProps) => {
         <Button look={ButtonLook.TRANSPARENT} onClick={handleClose}>
           Cancel
         </Button>
-        <Button look={ButtonLook.PRIMARY} onClick={handleInstall}>
-          Install
+        <Button
+          look={ButtonLook.PRIMARY}
+          onClick={handleInstall}
+          disabled={isInstalling}
+        >
+          {isInstalling ? 'Installing...' : 'Install'}
         </Button>
       </div>
     </div>

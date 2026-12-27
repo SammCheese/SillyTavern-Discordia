@@ -41,7 +41,7 @@ const SettingsRow = ({ settings, values, onChange }: SettingsRowProps) => {
       <div className="flex flex-row flex-wrap justify-center gap-4 w-full">
         {otherSettings.map((setting) => (
           <SamplerSlider
-            key={`${setting.id}-${String(values?.[setting.id] ?? setting.min ?? 0)}`}
+            key={setting.id}
             label={setting.name}
             value={Number(values?.[setting.id] ?? setting.min ?? 0)}
             min={setting.min}

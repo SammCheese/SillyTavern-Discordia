@@ -43,20 +43,17 @@ const ExtensionAccordion = memo(function ExtensionAccordion({
     onToggle(extension);
   }, [onToggle, extension]);
 
-  const handleUpdateClick = useCallback(() => {
+  const handleUpdateClick = useCallback(async () => {
     setIsUpdating(true);
-    updateExtension(extension.name)
-      .then(() => {
-        getExtensionVersion(extension.name).then((version) => {
-          setUpdatedVersion(version);
-        });
-      })
-      .catch((error) => {
-        console.error(`Failed to update extension ${extension.name}:`, error);
-      })
-      .finally(() => {
-        setIsUpdating(false);
-      });
+    try {
+      await updateExtension(extension.name);
+      const nextVersion = await getExtensionVersion(extension.name);
+      setUpdatedVersion(nextVersion);
+    } catch (error) {
+      console.error(`Failed to update extension ${extension.name}:`, error);
+    } finally {
+      setIsUpdating(false);
+    }
   }, [extension.name, updateExtension]);
 
   const title = useMemo(
@@ -109,4 +106,4 @@ const ExtensionAccordion = memo(function ExtensionAccordion({
   );
 });
 
-export default memo(ExtensionAccordion);
+export default ExtensionAccordion;

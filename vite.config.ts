@@ -42,6 +42,7 @@ export default defineConfig({
     },
     rollupOptions: {
       input: resolve(__dirname, 'src/index.tsx'),
+      preserveEntrySignatures: 'exports-only',
       treeshake: isProduction,
       output: {
         assetFileNames: (assetInfo) => {

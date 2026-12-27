@@ -25,40 +25,48 @@ import App from './app/App';
 import { SidebarProvider } from './providers/contentProviders/sidebarStateProvider';
 import { SettingsProvider } from './providers/discordiaSettingsProvider';
 import { markDiscordiaReady, registerExtensionAPI } from './apis/extensionAPI';
+import { disableDiscordia } from './utils/discordiaUtils';
 
-let failedStart = false;
+const EXTENSION_STORAGE_PREFIX = 'discordia.extension.';
 
-window.discordia = window.discordia || {
-  extensionTemplates: [],
-  backups: {},
-};
-
-registerExtensionAPI();
+let isActivated = false;
 
 export let rootContainer = document.getElementById(
   'discordia-root',
 ) as HTMLDivElement;
-let isRemounting = false;
 
-if (rootContainer) {
-  window.discordia.__root?.unmount();
-  rootContainer.remove();
-  // The root container is already there, that can only happen if we're doing a hotreload
-  isRemounting = true;
-}
+const prepareRootContainer = (): boolean => {
+  const existing = document.getElementById('discordia-root');
+  let isRemounting = false;
 
-rootContainer = document.createElement('div');
-rootContainer.id = 'discordia-root';
+  if (existing) {
+    window.discordia?.__root?.unmount();
+    existing.remove();
+    isRemounting = true;
+  }
+
+  rootContainer = document.createElement('div');
+  rootContainer.id = 'discordia-root';
+  return isRemounting;
+};
 
 const startApp = (safeStart: boolean = false) => {
   let root: Root | null = null;
 
   try {
+    window.discordia = window.discordia || {
+      extensionTemplates: [],
+      backups: {},
+    };
+
+    registerExtensionAPI();
+    const isRemounting = prepareRootContainer();
+
     // Insert sidebar before top bar
     const topBar = document.getElementById('top-bar');
 
     if (topBar) {
-      topBar?.parentNode?.insertBefore(rootContainer, topBar);
+      topBar.parentNode?.insertBefore(rootContainer, topBar);
     } else {
       // Fallback to body if top bar is not found
       document.body.appendChild(rootContainer);
@@ -104,20 +112,20 @@ const startApp = (safeStart: boolean = false) => {
     );
 
     window.discordia.__root = root;
+    isActivated = true;
 
     markDiscordiaReady();
   } catch (error) {
-    failedStart = true;
     console.error('Error starting Discordia:', error);
 
     if (root) {
       root.unmount();
     }
 
-    if (failedStart && !safeStart) {
+    if (!safeStart) {
       toastr.warning(
-        'Failed to start Discordia. Retrying in safe mode...',
-        'Discordia Startup',
+        'Failed to start Discordia. Retrying in safe mode.',
+        'Discordia',
         {
           timeOut: 5000,
         },
@@ -126,8 +134,8 @@ const startApp = (safeStart: boolean = false) => {
       startApp(true);
     } else {
       toastr.error(
-        'Failed to start Discordia. Please check the console for details.',
-        'Discordia Startup',
+        'Failed to start Discordia. Check the console for details.',
+        'Discordia',
         {
           timeOut: 5000,
         },
@@ -136,6 +144,39 @@ const startApp = (safeStart: boolean = false) => {
   }
 };
 
-startApp();
+export function onActivate() {
+  if (isActivated && document.getElementById('discordia-root')) {
+    return;
+  }
+  startApp();
+}
+
+export async function onDisable() {
+  isActivated = false;
+  await disableDiscordia(false);
+}
+
+export function onClean() {
+  const context = SillyTavern.getContext();
+  if (context?.extensionSettings && 'discordia' in context.extensionSettings) {
+    delete context.extensionSettings.discordia;
+    context.saveSettingsDebounced?.();
+  }
+
+  try {
+    const storage = window.localStorage;
+    if (!storage) return;
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i);
+      if (key?.startsWith(EXTENSION_STORAGE_PREFIX)) {
+        keysToRemove.push(key);
+      }
+    }
+    keysToRemove.forEach((key) => storage.removeItem(key));
+  } catch (error) {
+    dislog.warn('Failed to clear Discordia extension localStorage:', error);
+  }
+}
 
 export default startApp;

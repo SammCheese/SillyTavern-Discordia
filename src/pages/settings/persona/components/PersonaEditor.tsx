@@ -12,7 +12,7 @@ import IconButton from '../../../../components/common/IconButton/IconButton';
 import { updatePersonaAvatarImage, withCacheBust } from '../helper';
 
 import { persona_description_positions } from '../../../../st/powerUser';
-import { getThumbnailUrl } from '../../../../st/script';
+import { getThumbnailUrl, saveSettingsDebounced } from '../../../../st/script';
 import { setUserAvatar } from '../../../../st/personas';
 interface PersonaEditorProps {
   personas: FullPersona[];
@@ -93,6 +93,7 @@ const PersonaEditor = ({
     setUserAvatar(localPersona?.avatar ?? 'user-default.png', {
       toastPersonaNameChange: true,
     });
+    saveSettingsDebounced();
   }, [localPersona?.avatar, setDefaultPersona]);
 
   const personaAvatar = useMemo(() => {
@@ -258,12 +259,32 @@ const PersonaEditor = ({
             />
             {localPersona?.position ===
               persona_description_positions.AT_DEPTH && (
-              <Input
-                value={localPersona?.depth?.toString() || ''}
-                onChange={(value) => updateField('depth', parseInt(value, 10))}
-                label="Depth"
-                type="number"
-              />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                <Input
+                  value={String(localPersona?.depth ?? 2)}
+                  onChange={(value) => {
+                    const parsed = parseInt(value, 10);
+                    updateField(
+                      'depth',
+                      Number.isFinite(parsed) ? Math.max(0, parsed) : 0,
+                    );
+                  }}
+                  label="Depth"
+                  type="number"
+                />
+                <div className="flex flex-col gap-1">
+                  <label className="block text-sm font-medium">Role</label>
+                  <Select
+                    value={localPersona?.role ?? 0}
+                    options={[
+                      { value: 0, label: 'System' },
+                      { value: 1, label: 'User' },
+                      { value: 2, label: 'Assistant' },
+                    ]}
+                    onChange={(value) => updateField('role', Number(value))}
+                  />
+                </div>
+              </div>
             )}
           </div>
         </div>

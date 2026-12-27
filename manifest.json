@@ -1,12 +1,16 @@
 {
   "display_name": "Discordia",
   "loading_order": -9999,
-  "requires": [],
-  "optional": [],
   "js": "dist/bundle.js",
   "css": "dist/style.css",
   "author": "SammCheese",
   "version": "0.7.3",
+  "minimum_client_version": "1.18.0",
   "homePage": "https://github.com/SammCheese/SillyTavern-Discordia",
-  "auto_update": true
+  "auto_update": true,
+  "hooks": {
+    "activate": "onActivate",
+    "disable": "onDisable",
+    "clean": "onClean"
+  }
 }

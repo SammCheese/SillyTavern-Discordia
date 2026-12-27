@@ -1,4 +1,4 @@
-import { memo, useState, useMemo, useCallback } from 'react';
+import { memo, useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import type { ApiBucket } from '../../ConnectionSettings';
 import Select from '../../../../../components/common/Select/Select';
 import Input from '../../../../../components/common/Input/Input';
@@ -13,23 +13,26 @@ import {
   setOnlineStatus,
 } from '../../../../../st/script';
 import { getSecretLabelById } from '../../../../../st/secrets';
+import { textGenSettingsModule as genSet } from '../../../../../st/textGenSettings';
+
 interface TextGenerationSettingsProps {
   entries: ApiBucket[];
 }
 
-import { textGenSettingsModule as genSet } from '../../../../../st/textGenSettings';
-const { getContext } = SillyTavern;
-
-const _ = SillyTavern.libs.lodash;
-
 const TextGenerationSettings = ({ entries }: TextGenerationSettingsProps) => {
   const { selectedProfile, updateCurrentProfile } = useConnectionManager();
   const [textSettings, setTextSettings] = useState(
-    genSet.textgenerationwebui_settings,
+    () => genSet.textgenerationwebui_settings,
   );
   const [connectionStatus, setConnectionStatus] = useState<
     string | false | undefined
   >(undefined);
+
+  const initialApiUrl =
+    selectedProfile?.['api-url'] ??
+    textSettings.server_urls?.[selectedProfile?.api || textSettings.type] ??
+    '';
+  const [apiUrl, setApiUrl] = useState<string>(initialApiUrl);
 
   const options = useMemo(
     () =>
@@ -46,61 +49,87 @@ const TextGenerationSettings = ({ entries }: TextGenerationSettingsProps) => {
         ...prev,
         [key]: value,
       }));
-      getContext().textCompletionSettings[key] = value as never;
+      SillyTavern.getContext().textCompletionSettings[key] = value as never;
       saveSettingsDebounced();
     },
     [],
   );
 
   const [autoConnectState, setAutoConnectState] = useState(
-    () => getContext().extensionSettings.autoConnect,
+    () => SillyTavern.getContext().extensionSettings.autoConnect,
   );
   const [deriveContextState, setDeriveContextState] = useState(
-    () => getContext().powerUserSettings.context_size_derived,
+    () => SillyTavern.getContext().powerUserSettings.context_size_derived,
   );
   const [apiKeyInput, setApiKeyInput] = useState('');
 
-  // Handlers
-  const handleTypeChange = useCallback(
-    (value: string | number) => {
-      updateCurrentProfile({ api: value as string });
-      updateGlobalSetting('type', value);
+  const urlTimerRef = useRef<number | null>(null);
+
+  const persistApiUrl = useCallback(
+    (value: string, apiType: string) => {
+      if (urlTimerRef.current !== null) clearTimeout(urlTimerRef.current);
+      urlTimerRef.current = window.setTimeout(() => {
+        urlTimerRef.current = null;
+        const currentUrls =
+          SillyTavern.getContext().textCompletionSettings.server_urls || {};
+        updateGlobalSetting('server_urls', {
+          ...currentUrls,
+          [apiType]: value,
+        });
+        updateCurrentProfile({ 'api-url': value });
+      }, 300);
     },
     [updateCurrentProfile, updateGlobalSetting],
   );
 
+  useEffect(() => {
+    return () => {
+      if (urlTimerRef.current !== null) {
+        clearTimeout(urlTimerRef.current);
+        urlTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  // Handlers
+  const handleTypeChange = useCallback(
+    (value: string | number) => {
+      const nextType = String(value);
+      updateCurrentProfile({ api: nextType });
+      updateGlobalSetting('type', nextType);
+      const savedUrl = textSettings.server_urls?.[nextType];
+      if (typeof savedUrl === 'string') {
+        setApiUrl(savedUrl);
+      }
+    },
+    [textSettings.server_urls, updateCurrentProfile, updateGlobalSetting],
+  );
+
   const handleApiUrlChange = useCallback(
     (value: string) => {
-      _.debounce(() => {
-        setConnectionStatus(undefined);
-        const apitype = selectedProfile?.api || textSettings.type;
-        updateGlobalSetting('server_urls', {
-          ...textSettings.server_urls,
-          [apitype]: value,
-        });
-        updateCurrentProfile({ 'api-url': value });
-      }, 500)();
+      setApiUrl(value);
+      setConnectionStatus(undefined);
+      const apiType = selectedProfile?.api || textSettings.type;
+      persistApiUrl(value, apiType);
     },
-    [
-      selectedProfile?.api,
-      textSettings.server_urls,
-      textSettings.type,
-      updateCurrentProfile,
-      updateGlobalSetting,
-    ],
+    [persistApiUrl, selectedProfile?.api, textSettings.type],
   );
 
   const handleApiKeyChange = useCallback((value: string) => {
     setApiKeyInput(value);
-    //updateCurrentProfile({ 'secret-id': value });
   }, []);
 
   const handleConnectClick = async () => {
-    // Reset status on new connect attempt
     setConnectionStatus(undefined);
 
-    const url = selectedProfile?.['api-url'];
-    if (!url) return;
+    const url =
+      apiUrl.trim() ||
+      selectedProfile?.['api-url'] ||
+      textSettings.server_urls?.[textSettings.type];
+    if (!url) {
+      toastr.warning('Enter an API URL.');
+      return;
+    }
 
     const status = await getTextGenStatus(url);
 
@@ -115,13 +144,13 @@ const TextGenerationSettings = ({ entries }: TextGenerationSettingsProps) => {
 
   const handleAutoConnectClick = (value: boolean) => {
     setAutoConnectState(value);
-    getContext().extensionSettings.autoConnect = value;
+    SillyTavern.getContext().extensionSettings.autoConnect = value;
     saveSettingsDebounced();
   };
 
   const handleDeriveContextClick = (value: boolean) => {
     setDeriveContextState(value);
-    getContext().powerUserSettings.context_size_derived = value;
+    SillyTavern.getContext().powerUserSettings.context_size_derived = value;
     saveSettingsDebounced();
   };
 
@@ -150,7 +179,7 @@ const TextGenerationSettings = ({ entries }: TextGenerationSettingsProps) => {
         style={{ marginTop: '12px' }}
         label="API URL"
         placeholder="Enter your API URL"
-        value={selectedProfile?.['api-url']}
+        value={apiUrl}
         onChange={handleApiUrlChange}
         type="text"
       />

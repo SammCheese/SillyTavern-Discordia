@@ -99,9 +99,18 @@ const TextCompletionSamplerSettings = () => {
 
     setPreset(selected.name);
     context.textCompletionSettings.preset = selected.name;
+    const nativePresetSelect = $('#settings_preset_textgenerationwebui');
+    if (nativePresetSelect.length) {
+      nativePresetSelect.val(selected.name).trigger('change');
+    }
     context.saveSettingsDebounced();
 
-    setSettings((prev) => ({ ...prev, ...selected }));
+    setSettings((prev) => ({
+      ...prev,
+      ...selected,
+      amount_gen: scriptModule.amount_gen,
+      max_context: scriptModule.max_context,
+    }));
   }, []);
 
   return (

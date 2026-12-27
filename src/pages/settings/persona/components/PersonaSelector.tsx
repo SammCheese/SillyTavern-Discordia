@@ -31,12 +31,16 @@ const PersonaSelector = ({
       const performDelete = (avatar: string) => {
         try {
           deletePersona(avatar);
+          const remaining = personas.filter((p) => p.avatar !== avatar);
+          setPersonas(remaining);
           if (selectedPersona === avatar) {
-            setSelectedPersona?.('');
+            setSelectedPersona?.(remaining[0]?.avatar ?? '');
           }
-          setPersonas((prev: FullPersona[]) =>
-            prev.filter((p) => p.avatar !== avatar),
-          );
+          if (defaultPersona === avatar) {
+            // @ts-expect-error false typing
+            SillyTavern.getContext().powerUserSettings.default_persona =
+              remaining[0]?.avatar ?? 'user-default.png';
+          }
         } catch (error) {
           dislog.error('Error deleting persona:', error);
           toastr.error('Failed to delete persona.');
@@ -61,12 +65,22 @@ const PersonaSelector = ({
 
       openPopup(null, {
         title: 'Delete Persona',
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
         confirmVariant: 'danger',
-        description: `Are you sure you want to delete "${persona.name}"? This action cannot be undone.`,
+        description: `Delete "${persona.name}"? This action cannot be undone.`,
+        onCancel: () => {},
         onConfirm: () => performDelete(avatar),
       });
     },
-    [openPopup, personas, selectedPersona, setPersonas, setSelectedPersona],
+    [
+      defaultPersona,
+      openPopup,
+      personas,
+      selectedPersona,
+      setPersonas,
+      setSelectedPersona,
+    ],
   );
 
   const handleNewPersona = useCallback(() => {

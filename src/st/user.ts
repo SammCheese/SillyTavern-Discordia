@@ -8,4 +8,4 @@ const mod = await imports('@scripts/user');
 /** Live module namespace — use to read ST bindings that get reassigned at runtime. */
 export const userModule = mod;
 
-export const { isAdmin, currentUser } = mod;
+export const { isAdmin } = mod;

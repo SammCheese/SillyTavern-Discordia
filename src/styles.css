@@ -79,7 +79,7 @@ body {
 
 #discordia-root {
   --discordia-accent-color: #5865f2;
-  --discordia-background-color: rgba(255, 255, 255, 0.95);
+  --discordia-background-color: transparent;
   --discordia-background-image: none;
   --discordia-background-image-opacity: 0;
 
@@ -91,7 +91,6 @@ body {
   );
 
   position: relative;
-  min-height: 100dvh;
   background-color: var(--discordia-background-color);
 }
 

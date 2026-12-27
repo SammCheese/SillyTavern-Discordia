@@ -9,21 +9,20 @@ import Select from '../../../../components/common/Select/Select';
 import SamplerSlider from '../components/SamplerSlider';
 import { generationSliders, samplerSliders } from '../data/openaiSamplers';
 
-import { saveSettingsDebounced } from '../../../../st/script';
+import { event_types, saveSettingsDebounced } from '../../../../st/script';
 import {
   oai_settings,
   settingsToUpdate,
   chat_completion_sources,
 } from '../../../../st/openai';
 import Accordion from '../../../../components/common/Accordion/Accordion';
+import { useSTEvents } from '../../../../hooks/useSTEvents';
 type SettingValue = unknown;
 type LogitBiasEntry = {
   id?: string;
   text?: string;
   value?: number;
 };
-
-const context = SillyTavern.getContext();
 
 const ChatCompletionSamplerSettings = () => {
   const [settings, setSettings] = useState<Record<string, unknown>>(() => ({
@@ -93,6 +92,17 @@ const ChatCompletionSamplerSettings = () => {
     };
   }, [syncFromNativeState]);
 
+  useSTEvents(
+    useMemo(
+      () => ({
+        [event_types.PRESET_CHANGED]: syncFromNativeState,
+        [event_types.PRESET_DELETED]: syncFromNativeState,
+        [event_types.SETTINGS_UPDATED]: syncFromNativeState,
+      }),
+      [syncFromNativeState],
+    ),
+  );
+
   const triggerNativeButton = useCallback(
     (selector: string) => {
       const element = $(selector);
@@ -110,6 +120,7 @@ const ChatCompletionSamplerSettings = () => {
       const globalSettings = oai_settings as Record<string, unknown>;
       globalSettings[settingName] = value;
 
+      const context = SillyTavern.getContext();
       if (context.chatCompletionSettings) {
         context.chatCompletionSettings[settingName] = value as never;
       }
@@ -130,7 +141,7 @@ const ChatCompletionSamplerSettings = () => {
             input.val(value as string | number);
           }
 
-          const eventType = input.is('select') ? 'change' : 'input';
+          const eventType = input.is('select, :checkbox') ? 'change' : 'input';
           input.trigger(eventType);
         }
       }
@@ -261,7 +272,7 @@ const ChatCompletionSamplerSettings = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 justify-items-center">
           {generationSliders(maxContextCap).map((item) => (
             <SamplerSlider
-              key={`${item.id}-${String(settings[item.id] ?? '')}`}
+              key={item.id}
               label={item.label}
               value={Number(settings[item.id] ?? item.min)}
               min={item.min}
@@ -290,7 +301,7 @@ const ChatCompletionSamplerSettings = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 justify-items-center">
           {samplerSliders.map((item) => (
             <SamplerSlider
-              key={`${item.id}-${String(settings[item.id] ?? '')}`}
+              key={item.id}
               label={item.label}
               value={Number(settings[item.id] ?? item.min)}
               min={item.min}
@@ -420,7 +431,7 @@ const ChatCompletionSamplerSettings = () => {
 
       <Divider />
 
-      {showRequestImageFields && Boolean(settings.request_images) && (
+      {showRequestImageFields && (
         <>
           <div className="flex flex-col gap-3">
             <h3 className="text-lg font-semibold">Inline Images</h3>
@@ -430,46 +441,48 @@ const ChatCompletionSamplerSettings = () => {
               onChange={(value) => applySetting('request_images', value)}
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1">
-                <label className="text-sm font-medium">Resolution</label>
-                <Select
-                  options={[
-                    { value: '', label: 'Auto' },
-                    { value: '1K', label: '1K' },
-                    { value: '2K', label: '2K' },
-                    { value: '4K', label: '4K' },
-                  ]}
-                  value={String(settings.request_image_resolution || '')}
-                  onChange={(value) =>
-                    applySetting('request_image_resolution', String(value))
-                  }
-                />
-              </div>
+            {Boolean(settings.request_images) && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1">
+                  <label className="text-sm font-medium">Resolution</label>
+                  <Select
+                    options={[
+                      { value: '', label: 'Auto' },
+                      { value: '1K', label: '1K' },
+                      { value: '2K', label: '2K' },
+                      { value: '4K', label: '4K' },
+                    ]}
+                    value={String(settings.request_image_resolution || '')}
+                    onChange={(value) =>
+                      applySetting('request_image_resolution', String(value))
+                    }
+                  />
+                </div>
 
-              <div className="flex flex-col gap-1">
-                <label className="text-sm font-medium">Aspect Ratio</label>
-                <Select
-                  options={[
-                    { value: '', label: 'Auto' },
-                    { value: '1:1', label: '1:1' },
-                    { value: '9:16', label: '9:16' },
-                    { value: '16:9', label: '16:9' },
-                    { value: '3:4', label: '3:4' },
-                    { value: '4:3', label: '4:3' },
-                    { value: '3:2', label: '3:2' },
-                    { value: '2:3', label: '2:3' },
-                    { value: '5:4', label: '5:4' },
-                    { value: '4:5', label: '4:5' },
-                    { value: '21:9', label: '21:9' },
-                  ]}
-                  value={String(settings.request_image_aspect_ratio || '')}
-                  onChange={(value) =>
-                    applySetting('request_image_aspect_ratio', String(value))
-                  }
-                />
+                <div className="flex flex-col gap-1">
+                  <label className="text-sm font-medium">Aspect Ratio</label>
+                  <Select
+                    options={[
+                      { value: '', label: 'Auto' },
+                      { value: '1:1', label: '1:1' },
+                      { value: '9:16', label: '9:16' },
+                      { value: '16:9', label: '16:9' },
+                      { value: '3:4', label: '3:4' },
+                      { value: '4:3', label: '4:3' },
+                      { value: '3:2', label: '3:2' },
+                      { value: '2:3', label: '2:3' },
+                      { value: '5:4', label: '5:4' },
+                      { value: '4:5', label: '4:5' },
+                      { value: '21:9', label: '21:9' },
+                    ]}
+                    value={String(settings.request_image_aspect_ratio || '')}
+                    onChange={(value) =>
+                      applySetting('request_image_aspect_ratio', String(value))
+                    }
+                  />
+                </div>
               </div>
-            </div>
+            )}
           </div>
           <Divider />
         </>
@@ -527,7 +540,7 @@ const ChatCompletionSamplerSettings = () => {
             )}
             {biasEntries.map((entry, index) => (
               <div
-                key={`${entry.id || index}-${entry.text || ''}-${String(entry.value ?? 0)}`}
+                key={entry.id ?? index}
                 className="grid grid-cols-1 md:grid-cols-[1fr_120px_100px] gap-2 bg-black/20 p-2 rounded"
               >
                 <Input

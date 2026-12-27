@@ -4,8 +4,9 @@ import Button, {
 import { SECTION_CARD_CLASS } from '../shared/shared';
 import type { SettingsContentRenderer } from '../shared/types';
 
-import { isAdmin, currentUser } from '../../../../../st/user';
+import { isAdmin, userModule } from '../../../../../st/user';
 const AccountSettingsContent: SettingsContentRenderer = () => {
+  const currentUser = userModule.currentUser;
   return (
     <div className={SECTION_CARD_CLASS}>
       <div className="text-2xl font-gg-sans-bold mb-2">Account</div>

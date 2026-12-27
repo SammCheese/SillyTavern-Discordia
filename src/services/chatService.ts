@@ -171,7 +171,11 @@ export async function renameGroupOrCharacterChatFixed({
 
     if (groupId) {
       await renameGroupChat(groupId, oldFileName, newFileName);
-    } else if (characterId) {
+    } else if (
+      characterId !== undefined &&
+      characterId !== null &&
+      characterId !== ''
+    ) {
       await updateRemoteChatName(characterId, newFileName);
     }
 

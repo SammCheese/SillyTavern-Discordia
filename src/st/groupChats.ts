@@ -13,8 +13,6 @@ export const {
   deleteGroupChatByName,
   openGroupChat,
   getGroupPastChats,
-  hideMutedSprites,
-  is_group_automode_enabled,
   groups,
   renameGroupChat,
   openGroupById,

@@ -40,9 +40,10 @@ export function useOpenChat() {
     const { characterId, groupId } = SillyTavern.getContext();
     if (typeof characterId === 'undefined' && groupId === null) return false;
 
-    if (typeof characterId !== 'undefined' && id) {
+    const hasId = id !== undefined && id !== null && id !== '';
+    if (typeof characterId !== 'undefined' && hasId) {
       return characterId == id;
-    } else if (groupId !== null && id) {
+    } else if (groupId !== null && hasId) {
       return groupId == id;
     }
 
@@ -120,6 +121,7 @@ export function useOpenChat() {
           const charIndex = SillyTavern.getContext().characters.findIndex(
             (c) => c.avatar === chat.avatar,
           );
+          if (charIndex === -1) return;
           // Selecting a character with a specific chat
           runOptimisticOpen(
             targetChatId,

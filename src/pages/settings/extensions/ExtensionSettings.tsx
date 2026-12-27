@@ -14,6 +14,7 @@ import { usePopup } from '../../../providers/popupProvider';
 import ExtensionSection from './components/ExtensionSection';
 import PendingChangesBanner from './components/PendingChanges';
 import IconButton from '../../../components/common/IconButton/IconButton';
+import Search from '../../../components/common/search/search';
 import InstallPopup from './components/popups/InstallPopup';
 import { useBackHandlerBypass } from '../../../hooks/useBackHandler';
 
@@ -58,6 +59,7 @@ const ExtensionSettings = () => {
     new Set(disabledExtensions),
   );
   const [shouldForceBanner, setShouldForceBanner] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const onToggle = useCallback(
     (extension: ExtensionInfo) => {
@@ -78,7 +80,7 @@ const ExtensionSettings = () => {
         confirmText: 'Delete',
         confirmVariant: 'danger',
         cancelText: 'Cancel',
-        description: `Are you sure you want to delete the extension "${extensionName}"? This action cannot be undone.`,
+        description: `Delete extension "${extensionName}"? This action cannot be undone.`,
         onConfirm: async () => {
           setShouldForceBanner(true);
           await deleteExtension(extensionName);
@@ -90,13 +92,41 @@ const ExtensionSettings = () => {
     [openPopup, refreshExtensions],
   );
 
-  const sections = useMemo(
-    () => [
-      { title: 'System Extensions', extensions: categorizedExtensions.system },
-      { title: 'Global Extensions', extensions: categorizedExtensions.global },
-      { title: 'Local Extensions', extensions: categorizedExtensions.local },
-    ],
-    [categorizedExtensions],
+  const sections = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    const filterList = (list: ExtensionInfo[]) => {
+      if (!query) return list;
+      return list.filter((ext) => {
+        const haystack = [
+          ext.manifest?.display_name || '',
+          ext.name,
+          ext.manifest?.author || '',
+        ]
+          .join(' ')
+          .toLowerCase();
+        return haystack.includes(query);
+      });
+    };
+
+    return [
+      {
+        title: 'System Extensions',
+        extensions: filterList(categorizedExtensions.system),
+      },
+      {
+        title: 'Global Extensions',
+        extensions: filterList(categorizedExtensions.global),
+      },
+      {
+        title: 'Local Extensions',
+        extensions: filterList(categorizedExtensions.local),
+      },
+    ];
+  }, [categorizedExtensions, searchQuery]);
+
+  const hasAnyMatches = useMemo(
+    () => sections.some((section) => section.extensions.length > 0),
+    [sections],
   );
 
   const hasPendingChanges = useMemo(() => {
@@ -148,8 +178,13 @@ const ExtensionSettings = () => {
           }
         >
           <div className="settings-section space-y-6">
+            <Search onInput={setSearchQuery} placeholder="Search extensions" />
             <div>
-              {sections &&
+              {!hasAnyMatches && searchQuery.trim() ? (
+                <div className="text-gray-400 text-center py-8">
+                  No extensions found.
+                </div>
+              ) : (
                 sections.map(
                   ({ title, extensions }) =>
                     extensions.length > 0 && (
@@ -161,7 +196,8 @@ const ExtensionSettings = () => {
                         onDelete={handleDelete}
                       />
                     ),
-                )}
+                )
+              )}
             </div>
             <div
               className="absolute bottom-4 right-4 text-sm text-muted bg-blurple rounded-full p-2 cursor-pointer hover:bg-blurple/80 transition"

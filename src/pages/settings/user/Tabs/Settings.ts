@@ -14,7 +14,7 @@ export interface UserSettingsItem {
   icon?: ReactNode | string;
   searchTerms?: string[];
   type?: UserSettingsItemType;
-  visibilityCondition?: () => boolean | Promise<boolean>;
+  visibilityCondition?: () => boolean;
   action?: () => void | Promise<void>;
 }
 
@@ -42,9 +42,7 @@ export const Settings: UserSettingsCategory[] = [
         label: 'Admin Panel',
         description: 'Access administrative tools and settings.',
         searchTerms: ['admin', 'moderation', 'permissions'],
-        visibilityCondition: async () => {
-          return userModule.isAdmin();
-        },
+        visibilityCondition: () => Boolean(userModule.isAdmin?.()),
       },
     ],
   },

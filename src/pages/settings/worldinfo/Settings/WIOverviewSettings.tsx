@@ -3,6 +3,7 @@ import { saveWorldInfo } from '../service/worldinfo';
 import GlobalWorldInfoSettings from '../Settings/GlobalWorldInfoSettings';
 
 import {
+  createNewWorldInfo,
   deleteWorldInfo,
   getWorldInfoSettings,
   worldInfoModule,
@@ -12,6 +13,8 @@ import { usePopup } from '../../../../providers/popupProvider';
 
 import Divider from '../../../../components/common/Divider/Divider';
 import Accordion from '../../../../components/common/Accordion/Accordion';
+import Button from '../../../../components/common/Button/Button';
+import Input from '../../../../components/common/Input/Input';
 
 interface WIOverviewSettingsProps {
   onSelectWorldInfo?: (worldInfo: string) => void;
@@ -31,6 +34,33 @@ const WIOverviewSettings = ({ onSelectWorldInfo }: WIOverviewSettingsProps) => {
       [],
   );
   const [settings, setSettings] = useState(worldInfoSettings);
+  const [newBookName, setNewBookName] = useState('');
+
+  const handleCreateBook = useCallback(async () => {
+    const trimmed = newBookName.trim();
+    if (!trimmed) {
+      toastr.warning('Enter a lorebook name.');
+      return;
+    }
+    if (availableWorldInfos.includes(trimmed)) {
+      toastr.warning('A lorebook with that name already exists.');
+      return;
+    }
+
+    try {
+      const created = await createNewWorldInfo(trimmed, { interactive: false });
+      if (created) {
+        setAvailableWorldInfos((prev) =>
+          prev.includes(trimmed) ? prev : [...prev, trimmed],
+        );
+        setNewBookName('');
+        toastr.success('Lorebook created.');
+      }
+    } catch (error) {
+      dislog.error('Failed to create World Info book:', error);
+      toastr.error('Could not create lorebook.');
+    }
+  }, [availableWorldInfos, newBookName]);
 
   const handleSettingsChange = useCallback(
     (key: string, value: string | boolean | number | undefined) => {
@@ -110,6 +140,18 @@ const WIOverviewSettings = ({ onSelectWorldInfo }: WIOverviewSettingsProps) => {
         </div>
 
         <Divider />
+
+        <div className="mb-4 flex items-end gap-2">
+          <div className="grow">
+            <Input
+              label="New Lorebook"
+              placeholder="Lorebook name"
+              value={newBookName}
+              onChange={setNewBookName}
+            />
+          </div>
+          <Button label="Create" onClick={handleCreateBook} />
+        </div>
 
         <div className="mb-4">
           <WIEntryContainer

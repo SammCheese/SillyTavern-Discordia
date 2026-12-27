@@ -50,7 +50,7 @@ const RenamePopup = ({
           groupId: groupsId,
           characterId: charId,
           oldFileName: currentName,
-          newFileName: newName,
+          newFileName: newName.trim(),
         });
 
         if (wasRecents) {

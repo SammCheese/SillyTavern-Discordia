@@ -1,4 +1,4 @@
-import { lazy, useEffect, useState } from 'react';
+import { lazy, useEffect, useRef, useState } from 'react';
 import PersonaEditor from './components/PersonaEditor';
 import PersonaSelector from './components/PersonaSelector';
 import Divider from '../../../components/common/Divider/Divider';
@@ -48,12 +48,18 @@ const PersonaSettings = () => {
     Date.now(),
   );
 
+  const personasRef = useRef(personas);
+
+  useEffect(() => {
+    personasRef.current = personas;
+  }, [personas]);
+
   useEffect(() => {
     return () => {
-      savePersonasData(personas);
+      savePersonasData(personasRef.current);
       eventSource.emit(DISCORDIA_EVENTS.PERSONA_REFRESH);
     };
-  }, [personas]);
+  }, []);
 
   return (
     <SettingsFrame title="Persona Settings">

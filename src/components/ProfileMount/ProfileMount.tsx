@@ -20,7 +20,9 @@ interface ProfileMountProps {
 }
 
 const ProfileMount = ({ icons = null }: ProfileMountProps) => {
-  const [connStatus, setConnStatus] = useState<string>('no_connection');
+  const [connStatus, setConnStatus] = useState<string>(
+    () => SillyTavern.getContext().onlineStatus || 'no_connection',
+  );
   const { openPage } = usePage();
 
   const handleConnectionChange = useCallback(() => {

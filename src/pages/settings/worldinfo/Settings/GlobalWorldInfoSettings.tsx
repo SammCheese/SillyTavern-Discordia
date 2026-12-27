@@ -19,15 +19,13 @@ const insertionStrategy = [
   { label: 'Global First', value: 2 },
 ];
 
-const _ = SillyTavern.libs.lodash;
-
 const GlobalWorldInfoSettings = ({
   settings,
   handleSettingsChange,
 }: GlobalWorldInfoSettingsProps) => {
   const handleChange = useCallback(
     (key: string, value: string | boolean | number | undefined) => {
-      _.debounce(handleSettingsChange, 300)(key, value);
+      handleSettingsChange(key, value);
     },
     [handleSettingsChange],
   );

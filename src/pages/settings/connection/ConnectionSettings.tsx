@@ -38,9 +38,14 @@ const ConnectionSettings = () => {
   const {
     profiles,
     selectedProfileId,
+    selectedProfile,
     getCurrentApi,
     setCurrentApi,
+    setProfiles,
     setSelectedProfile,
+    updateCurrentProfile,
+    deleteProfile,
+    importProfiles,
   } = useConnectionManager();
 
   const [localApiOverride, setLocalApiOverride] =
@@ -121,7 +126,16 @@ const ConnectionSettings = () => {
           onChange={handleProfileChange}
         />
 
-        <ProfileActions />
+        <ProfileActions
+          profiles={profiles}
+          selectedProfile={selectedProfile}
+          currentApi={currentApiState}
+          onSetProfiles={setProfiles}
+          onSelectProfile={setSelectedProfile}
+          onUpdateProfile={updateCurrentProfile}
+          onDeleteProfile={deleteProfile}
+          onImportProfiles={importProfiles}
+        />
 
         <Divider />
 

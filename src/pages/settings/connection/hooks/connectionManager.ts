@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSTEvents } from '../../../../hooks/useSTEvents';
 
 import {
   changeMainAPI,
@@ -89,6 +90,24 @@ export const useConnectionManager = () => {
     () => getConnectionManagerSettings()?.selectedProfile || '',
   );
 
+  const syncFromSettings = useCallback(() => {
+    const cm = getConnectionManagerSettings();
+    setProfilesState([...(cm?.profiles || [])]);
+    setSelectedProfileIdState(cm?.selectedProfile || '');
+  }, []);
+
+  useSTEvents(
+    useMemo(
+      () => ({
+        [event_types.CONNECTION_PROFILE_CREATED]: syncFromSettings,
+        [event_types.CONNECTION_PROFILE_UPDATED]: syncFromSettings,
+        [event_types.CONNECTION_PROFILE_DELETED]: syncFromSettings,
+        [event_types.CONNECTION_PROFILE_LOADED]: syncFromSettings,
+      }),
+      [syncFromSettings],
+    ),
+  );
+
   const emitProfileUpdated = useMemo(() => createDebouncedEmitter(), []);
 
   useEffect(() => {
@@ -114,6 +133,14 @@ export const useConnectionManager = () => {
 
   const setSelectedProfile = useCallback((profileId: string) => {
     setSelectedProfileIdState(profileId);
+    const nativeSelect = document.getElementById(
+      'connection_profiles',
+    ) as HTMLSelectElement | null;
+    if (nativeSelect) {
+      nativeSelect.value = profileId;
+      nativeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      return;
+    }
     ensureConnectionManagerSettings().selectedProfile = profileId;
     eventSource.emit(event_types.CONNECTION_PROFILE_LOADED, profileId);
   }, []);
@@ -153,6 +180,66 @@ export const useConnectionManager = () => {
     emitProfileUpdated(updatedProfile);
   };
 
+  const deleteProfile = useCallback(
+    (profileId: string) => {
+      const remaining = profilesState.filter((p) => p.id !== profileId);
+      setProfiles(remaining);
+      if (selectedProfileIdState === profileId) {
+        setSelectedProfileIdState('');
+        ensureConnectionManagerSettings().selectedProfile = '';
+      }
+      saveSettingsDebounced();
+      eventSource.emit(event_types.CONNECTION_PROFILE_DELETED, profileId);
+    },
+    [profilesState, selectedProfileIdState, setProfiles],
+  );
+
+  const importProfiles = useCallback(
+    (incoming: ConnectionProfile[]): number => {
+      const existingIds = new Set(profilesState.map((p) => p.id));
+      const existingNames = new Set(profilesState.map((p) => p.name));
+      const added: ConnectionProfile[] = [];
+
+      for (const raw of incoming) {
+        if (!raw || typeof raw !== 'object' || typeof raw.mode !== 'string') {
+          continue;
+        }
+        let id =
+          typeof raw.id === 'string' && raw.id.trim()
+            ? raw.id
+            : crypto.randomUUID();
+        if (existingIds.has(id)) {
+          id = crypto.randomUUID();
+        }
+        existingIds.add(id);
+
+        const baseName =
+          typeof raw.name === 'string' && raw.name.trim()
+            ? raw.name.trim()
+            : 'Imported Profile';
+        let name = baseName;
+        let suffix = 1;
+        while (existingNames.has(name)) {
+          name = `${baseName} (${suffix++})`;
+        }
+        existingNames.add(name);
+
+        added.push({ ...raw, id, name });
+      }
+
+      if (added.length === 0) return 0;
+
+      const updated = [...profilesState, ...added];
+      setProfiles(updated);
+      saveSettingsDebounced();
+      for (const profile of added) {
+        eventSource.emit(event_types.CONNECTION_PROFILE_CREATED, profile);
+      }
+      return added.length;
+    },
+    [profilesState, setProfiles],
+  );
+
   return {
     profiles: profilesState,
     selectedProfileId: selectedProfileIdState,
@@ -162,5 +249,8 @@ export const useConnectionManager = () => {
     setProfiles,
     setCurrentApi,
     setSelectedProfile,
+    deleteProfile,
+    importProfiles,
+    syncFromSettings,
   };
 };

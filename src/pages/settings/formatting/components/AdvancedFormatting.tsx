@@ -4,9 +4,10 @@ import Button from '../../../../components/common/Button/Button';
 import Checkbox from '../../../../components/common/Checkbox/Checkbox';
 import Input from '../../../../components/common/Input/Input';
 import Select from '../../../../components/common/Select/Select';
+import { useSTEvents } from '../../../../hooks/useSTEvents';
 import SectionTitle from './SectionTitle';
 
-import { saveSettingsDebounced } from '../../../../st/script';
+import { event_types, saveSettingsDebounced } from '../../../../st/script';
 type SelectOption = {
   value: string;
   label: string;
@@ -255,6 +256,17 @@ const AdvancedFormatting = ({ mode }: AdvancedFormattingProps) => {
     };
   }, [syncFromNativeState]);
 
+  useSTEvents(
+    useMemo(
+      () => ({
+        [event_types.PRESET_CHANGED]: syncFromNativeState,
+        [event_types.PRESET_DELETED]: syncFromNativeState,
+        [event_types.SETTINGS_UPDATED]: syncFromNativeState,
+      }),
+      [syncFromNativeState],
+    ),
+  );
+
   const applyValue = useCallback(
     (key: string, selector: string, value: string | boolean) => {
       setValues((prev) => ({ ...prev, [key]: value }));
@@ -268,7 +280,8 @@ const AdvancedFormatting = ({ mode }: AdvancedFormattingProps) => {
         element.val(String(value));
       }
 
-      const eventType = element.is('select') ? 'change' : 'input';
+      // ST formatting checkboxes and selects listen on 'change', text inputs on 'input'.
+      const eventType = element.is('select, :checkbox') ? 'change' : 'input';
       element.trigger(eventType);
       saveSettingsDebounced();
     },
@@ -358,17 +371,21 @@ const AdvancedFormatting = ({ mode }: AdvancedFormattingProps) => {
 
       <Accordion
         title={
-          <SectionTitle
-            title="System Prompt"
-            enabled={enableSystemPrompt}
-            onClick={() =>
-              applyValue(
-                'sysprompt_enabled',
-                '#sysprompt_enabled',
-                !enableSystemPrompt,
-              )
-            }
-          />
+          isChatCompletion ? (
+            'Prompts'
+          ) : (
+            <SectionTitle
+              title="System Prompt"
+              enabled={enableSystemPrompt}
+              onClick={() =>
+                applyValue(
+                  'sysprompt_enabled',
+                  '#sysprompt_enabled',
+                  !enableSystemPrompt,
+                )
+              }
+            />
+          )
         }
         isOpen={true}
       >

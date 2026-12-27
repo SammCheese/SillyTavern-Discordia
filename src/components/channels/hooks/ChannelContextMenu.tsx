@@ -9,6 +9,7 @@ import {
   deleteCharacterChatByName,
   event_types,
   eventSource,
+  isGenerating,
   openCharacterChat,
   clearChat,
 } from '../../../st/script';
@@ -68,6 +69,13 @@ export const useChannelContextMenu = (chat: Chat) => {
 
   const openChat = useCallback(() => {
     if (!chat) return;
+
+    if (isGenerating()) {
+      toastr.warning(
+        'Wait for or stop the current generation before switching chats.',
+      );
+      return;
+    }
 
     const openAction = () => {
       const { groupId, characterId, characters } = SillyTavern.getContext();

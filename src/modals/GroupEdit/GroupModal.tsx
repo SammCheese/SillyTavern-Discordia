@@ -15,11 +15,8 @@ import { DISCORDIA_EVENTS } from '../../events/eventTypes';
 import CharacterModal from '../Character/CharacterModal';
 import IconButton from '../../components/common/IconButton/IconButton';
 
-import {
-  deleteGroup,
-  hideMutedSprites,
-  is_group_automode_enabled,
-} from '../../st/groupChats';
+import { usePopup } from '../../providers/popupProvider';
+import { deleteGroup, groupChatsModule } from '../../st/groupChats';
 import { eventSource } from '../../st/script';
 interface GroupEditModalProps {
   entity: Entity;
@@ -30,23 +27,36 @@ const { getContext } = SillyTavern;
 const GroupEditModal = ({ entity }: GroupEditModalProps) => {
   const [group, setGroup] = useState<GroupItem | null>(entity.item || null);
   const [loading, setLoading] = useState<boolean>(false);
-  const [autoModeEnabled, setAutoModeEnabled] = useState<boolean>(
-    is_group_automode_enabled,
+  const [autoModeEnabled, setAutoModeEnabled] = useState<boolean>(() =>
+    Boolean(groupChatsModule.is_group_automode_enabled),
   );
-  const [hideMutedSpritesState, setHideMutedSpritesState] =
-    useState<boolean>(hideMutedSprites);
+  const [hideMutedSpritesState, setHideMutedSpritesState] = useState<boolean>(
+    () => Boolean(groupChatsModule.hideMutedSprites),
+  );
 
   const { closeModal, openModal } = useModal();
+  const { openPopup } = usePopup();
 
   const handleClose = useCallback(() => {
     closeModal();
   }, [closeModal]);
 
-  const handleDelete = useCallback(async () => {
+  const handleDelete = useCallback(() => {
     if (!entity?.id) return;
-    await deleteGroup(entity.id.toString());
-    closeModal();
-  }, [entity, closeModal]);
+    openPopup(null, {
+      title: 'Delete Group',
+      description: `Delete "${group?.name || 'this group'}"? This action cannot be undone.`,
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      confirmVariant: 'danger',
+      onCancel: () => {},
+      onConfirm: async () => {
+        await deleteGroup(entity.id.toString());
+        await eventSource.emit(DISCORDIA_EVENTS.ENTITY_CHANGED);
+        closeModal();
+      },
+    });
+  }, [entity, group, openPopup, closeModal]);
 
   const handleSave = useCallback(async () => {
     if (!entity?.id || !group) return;
@@ -63,19 +73,20 @@ const GroupEditModal = ({ entity }: GroupEditModalProps) => {
 
       // handle special cookies
 
-      if (autoModeEnabled !== is_group_automode_enabled) {
+      if (
+        autoModeEnabled !== Boolean(groupChatsModule.is_group_automode_enabled)
+      ) {
         $('#rm_group_automode')
           .prop('checked', autoModeEnabled)
           .trigger('change');
       }
 
-      if (hideMutedSpritesState !== hideMutedSprites) {
+      if (
+        hideMutedSpritesState !== Boolean(groupChatsModule.hideMutedSprites)
+      ) {
         $('#rm_group_hidemutedsprites')
           .prop('checked', hideMutedSpritesState)
           .trigger('change');
-      }
-
-      if (hideMutedSpritesState !== hideMutedSprites) {
         SillyTavern.getContext().setHideMutedSprites(hideMutedSpritesState);
       }
 
@@ -309,7 +320,7 @@ const GroupEditModal = ({ entity }: GroupEditModalProps) => {
             <div className="flex flex-row items-center gap-2">
               <Checkbox
                 label="Auto Mode"
-                checked={is_group_automode_enabled}
+                checked={autoModeEnabled}
                 onChange={handleAutoModeEnabledChange}
               />
               <Input
@@ -321,7 +332,7 @@ const GroupEditModal = ({ entity }: GroupEditModalProps) => {
             </div>
             <Checkbox
               label="Hide Muted Members Sprites"
-              checked={hideMutedSprites}
+              checked={hideMutedSpritesState}
               onChange={handleHideMutedSpritesChange}
             />
           </div>
