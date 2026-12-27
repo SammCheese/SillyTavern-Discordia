@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   lazy,
   useMemo,
   useRef,
@@ -46,12 +47,31 @@ export interface ExtensionList {
 
 const ExtensionSettings = () => {
   const {
+    extensions,
     toggleExtension,
     categorizedExtensions,
     disabledExtensions,
     updatedExtensions,
     refreshExtensions,
+    fetchVersions,
   } = useExtensionState();
+
+  const hasRequestedVersionsRef = useRef(false);
+
+  useEffect(() => {
+    if (!hasRequestedVersionsRef.current && extensions.length > 0) {
+      hasRequestedVersionsRef.current = true;
+      const run = () => {
+        void fetchVersions(extensions);
+      };
+      if (typeof requestIdleCallback === 'function') {
+        const id = requestIdleCallback(run, { timeout: 1000 });
+        return () => cancelIdleCallback(id);
+      }
+      const id = window.setTimeout(run, 0);
+      return () => clearTimeout(id);
+    }
+  }, [extensions, fetchVersions]);
   const { bypassAndReload } = useBackHandlerBypass();
   const { openPopup } = usePopup();
 

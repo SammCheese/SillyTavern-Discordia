@@ -54,9 +54,9 @@ const Input = ({
   }, [content, growHeight, maxHeight, initialHeight]);
 
   return (
-    <div className={`flex flex-col w-full gap-1 `} style={style}>
+    <div className={`flex flex-col w-full gap-1.5`} style={style}>
       {label && (
-        <label className="text-sm font-medium mb-1" htmlFor={id}>
+        <label className="text-[15px] font-medium text-gray-300" htmlFor={id}>
           {label}
         </label>
       )}
@@ -73,7 +73,7 @@ const Input = ({
                 }
               : undefined
           }
-          className="input-field grow w-full px-3 py-2 bg-input-bg rounded-md outline outline-input-outline focus:ring-2 focus:ring-input-ring resize-none text-wrap wrap-break-word"
+          className="input-field grow w-full px-3 py-2 text-[15px] text-gray-100 bg-black/25 rounded border border-white/15 hover:border-white/25 focus:outline-none focus:ring-2 focus:ring-input-ring resize-none text-wrap wrap-break-word transition-colors"
           placeholder={placeholder}
           value={content}
           onChange={handleInputChange}
@@ -81,10 +81,9 @@ const Input = ({
         />
       ) : (
         <input
-          contentEditable={growHeight}
           id={id}
           disabled={disabled}
-          className="input-field w-full px-3 py-2 bg-input-bg rounded-md outline outline-input-outline focus:ring-2 focus:ring-input-ring"
+          className="input-field w-full px-3 py-2 text-[15px] text-gray-100 bg-black/25 rounded border border-white/15 hover:border-white/25 focus:outline-none focus:ring-2 focus:ring-input-ring transition-colors"
           placeholder={placeholder}
           type={type}
           value={content}

@@ -21,9 +21,10 @@ const OpenPage = ({ children, isVisible, onClose }: OpenPageProps) => {
     <div
       id="open-page-container"
       onClick={handleClick}
+      style={{ zIndex: 4500 }}
       className={`${
         isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
-      } bg-black/80 backdrop-blur-sm fixed inset-0 w-dvw h-dvh z-50 flex flex-col justify-center items-center text-white transition-opacity duration-200 ease-out`}
+      } bg-black/80 backdrop-blur-sm fixed inset-0 w-dvw h-dvh flex flex-col justify-center items-center text-white transition-opacity duration-200 ease-out`}
     >
       <div
         className={`

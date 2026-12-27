@@ -11,51 +11,40 @@ interface DesktopSettingsMenuProps {
 }
 
 const SectionHeader = memo(({ title }: { title: string }) => (
-  <div className="font-gg-sans-bold text-sm mb-2 opacity-50">{title}</div>
+  <div className="font-gg-sans-bold text-xs uppercase tracking-wider px-3 mb-1.5 text-gray-400">
+    {title}
+  </div>
 ));
 
 const SettingItem = memo(
   ({
     label,
-    description,
     icon,
     variant = 'default',
     isSelected,
     onClick,
   }: {
     label: string;
-    description?: string;
     icon?: React.ReactNode | string;
     variant?: 'default' | 'danger';
     isSelected?: boolean;
     onClick?: () => void;
   }) => {
     const variantClasses = {
-      default: 'text-white hover:bg-lighter',
-      danger: 'text-red-500 hover:bg-red-600/20 hover:text-red-400',
+      default: 'text-gray-300 hover:bg-lighter hover:text-white',
+      danger: 'text-red-400 hover:bg-red-600/15 hover:text-red-300',
     };
 
     return (
       <button
         type="button"
-        className={`w-full text-left px-4 py-2 rounded-lg flex items-start space-x-2 cursor-pointer transition-colors text-sm opacity-70 hover:opacity-100
-                ${variantClasses[variant]}
-                ${isSelected ? 'bg-lighter opacity-100' : ''}`}
+        className={`w-full text-left px-3 py-2 rounded flex items-center gap-2 cursor-pointer transition-colors text-[15px] font-gg-sans-bold ${variantClasses[variant]} ${
+          isSelected ? 'bg-lighter text-white' : ''
+        }`}
         onClick={onClick}
       >
-        {icon && <div className="text-lg">{icon}</div>}
-        <div className="min-w-0">
-          <div
-            className={`font-gg-sans-bold text-md ${variant === 'danger' ? 'text-red-400' : 'text-white'}`}
-          >
-            {label}
-          </div>
-          {description && (
-            <div className="text-xs opacity-70 mt-0.5 truncate">
-              {description}
-            </div>
-          )}
-        </div>
+        {icon && <div className="text-base">{icon}</div>}
+        <span className="truncate">{label}</span>
       </button>
     );
   },
@@ -87,35 +76,36 @@ const DesktopSettingsMenu = ({
 
   return (
     <div
-      className="flex overflow-hidden"
+      className="flex overflow-hidden gap-6"
       style={{
-        height: 'calc(100vh - 120px)',
-        backgroundColor:
-          'var(--SmartThemeBlurTintColor, rgba(54, 57, 63, 0.8))',
+        height: 'calc(100dvh - 150px)',
       }}
     >
-      <div className="w-64 h-full pr-6 border-r border-lighter shrink-0 flex flex-col">
-        <div className="py-2 mb-4 w-full">
-          <Search placeholder="Search Settings" onInput={onSearchQueryChange} />
+      <div className="w-56 h-full pr-4 border-r border-white/10 shrink-0 flex flex-col">
+        <div className="pb-3 mb-3 w-full">
+          <Search placeholder="Search settings" onInput={onSearchQueryChange} />
         </div>
-        <div className="flex-1 overflow-auto">
+        <div className="flex-1 overflow-y-auto scrollbar-none">
           {!hasResults && (
-            <div className="px-4 text-xs opacity-60">
+            <div className="px-3 text-xs text-gray-400">
               No settings match your search.
             </div>
           )}
-          {categoriesWithHandlers.map((category) => (
+          {categoriesWithHandlers.map((category, index) => (
             <div
               key={category.id}
-              className="mb-4 border-b border-lighter pb-4"
+              className={`mb-3 pb-3 ${
+                index < categoriesWithHandlers.length - 1
+                  ? 'border-b border-white/10'
+                  : ''
+              }`}
             >
               {category.title && <SectionHeader title={category.title} />}
-              <div className="space-y-2">
+              <div className="space-y-0.5">
                 {category.items.map((item) => (
                   <SettingItem
                     key={item.id}
                     label={item.label}
-                    description={item.description}
                     icon={item.icon}
                     variant={item.variant}
                     isSelected={selectedItem?.id === item.id}
@@ -128,16 +118,18 @@ const DesktopSettingsMenu = ({
         </div>
       </div>
 
-      <div className="w-full p-6 overflow-y-auto">
+      <div className="flex-1 min-w-0 overflow-y-auto pr-1">
         {!hasResults && (
-          <div className="text-center opacity-50">
-            <div className="text-2xl mb-2">No matches found</div>
+          <div className="text-center py-12 text-gray-400">
+            <div className="text-xl font-semibold mb-1">No matches found</div>
             <div className="text-sm">Try another search term.</div>
           </div>
         )}
         {hasResults && !selectedItem && (
-          <div className="text-center opacity-50">
-            <div className="text-2xl mb-2">Select a setting to view</div>
+          <div className="text-center py-12 text-gray-400">
+            <div className="text-xl font-semibold">
+              Select a setting to view
+            </div>
           </div>
         )}
         {hasResults && selectedItem && <SettingsContent item={selectedItem} />}

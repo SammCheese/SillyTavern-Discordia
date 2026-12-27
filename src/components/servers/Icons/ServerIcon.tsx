@@ -56,10 +56,12 @@ const ServerIcon = ({ entity, isSelected, onClick }: ServerIconProps) => {
         onContextMenu={contextMenuHandler}
         onClick={handleClick}
       >
-        <div className="absolute insert-s-0 top-0 w-2 justify-start items-center flex h-full">
+        <div className="absolute left-0 top-0 w-1.5 justify-start items-center flex h-full pointer-events-none">
           <span
-            className={`w-2 absolute block transition-[height] ease-in-out duration-200 -ms-1 bg-white rounded-r ${
-              isSelected ? 'h-8' : 'h-0 group-hover:h-6'
+            className={`w-1 block transition-[height,opacity] ease-out duration-150 bg-white rounded-r-full ${
+              isSelected
+                ? 'h-9 opacity-100'
+                : 'h-0 opacity-0 group-hover:h-5 group-hover:opacity-100'
             }`}
           />
         </div>
@@ -78,16 +80,13 @@ const ServerIcon = ({ entity, isSelected, onClick }: ServerIconProps) => {
               draggable={false}
               loading="lazy"
               alt={entity.item?.name || 'Character'}
-              className={`rounded-xl h-12 w-12 object-cover ${
+              className={`rounded-xl h-12 w-12 object-cover transition-shadow duration-150 ease-out ${
                 isSelected
-                  ? 'outline-1 outline-white'
-                  : 'group-hover:outline-1 group-hover:outline-white'
+                  ? 'ring-2 ring-white/85'
+                  : isFavorite
+                    ? 'ring-2 ring-amber-400/70'
+                    : 'group-hover:ring-1 group-hover:ring-white/40'
               }`}
-              style={{
-                outlineColor: isFavorite ? 'yellow' : 'transparent',
-                outlineWidth: isFavorite ? '2px' : '0px',
-                outlineStyle: 'solid',
-              }}
               src={memoizedSrc}
             />
           )}

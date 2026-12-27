@@ -23,36 +23,36 @@ const SettingsRow = ({ settings, values, onChange }: SettingsRowProps) => {
   const otherSettings = settings.filter((s) => s.type !== 'boolean');
 
   return (
-    <>
-      <div className="flex flex-row gap-4 justify-center w-full">
-        {boolSettings.map((s) => (
-          <div
-            key={s.id}
-            className="items-center gap-2 mb-4 w-fit flex-row flex"
-          >
+    <div className="flex flex-col gap-3 w-full">
+      {boolSettings.length > 0 && (
+        <div className="flex flex-row flex-wrap gap-x-6 gap-y-2 w-full">
+          {boolSettings.map((s) => (
             <Checkbox
+              key={s.id}
               checked={Boolean(values?.[s.id])}
               label={s.name}
               onChange={(v) => onChangeWrapper(s.id, v)}
             />
-          </div>
-        ))}
-      </div>
-      <div className="flex flex-row flex-wrap justify-center gap-4 w-full">
-        {otherSettings.map((setting) => (
-          <SamplerSlider
-            key={setting.id}
-            label={setting.name}
-            value={Number(values?.[setting.id] ?? setting.min ?? 0)}
-            min={setting.min}
-            max={setting.max}
-            step={setting.step}
-            onChange={(v) => onChangeWrapper(setting.id, v)}
-            tooltip={setting.tooltip}
-          />
-        ))}
-      </div>
-    </>
+          ))}
+        </div>
+      )}
+      {otherSettings.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
+          {otherSettings.map((setting) => (
+            <SamplerSlider
+              key={setting.id}
+              label={setting.name}
+              value={Number(values?.[setting.id] ?? setting.min ?? 0)}
+              min={setting.min}
+              max={setting.max}
+              step={setting.step}
+              onChange={(v) => onChangeWrapper(setting.id, v)}
+              tooltip={setting.tooltip}
+            />
+          ))}
+        </div>
+      )}
+    </div>
   );
 };
 

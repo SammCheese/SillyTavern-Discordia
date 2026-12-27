@@ -6,9 +6,12 @@ import {
   useState,
   type ChangeEvent,
   type KeyboardEvent,
+  type ReactNode,
 } from 'react';
 
 interface SliderProps {
+  label?: string;
+  labelAddon?: ReactNode;
   min?: number | undefined;
   max?: number | undefined;
   step?: number | undefined;
@@ -77,7 +80,15 @@ const COMMIT_KEYS = new Set([
   'PageDown',
 ]);
 
-const Slider = ({ min, max, step, value, onChange }: SliderProps) => {
+const Slider = ({
+  label,
+  labelAddon,
+  min,
+  max,
+  step,
+  value,
+  onChange,
+}: SliderProps) => {
   const propValueStr = String(value ?? 0);
   const [prevPropValue, setPrevPropValue] = useState<string>(propValueStr);
   const [localValue, setLocalValue] = useState<string>(propValueStr);
@@ -134,35 +145,55 @@ const Slider = ({ min, max, step, value, onChange }: SliderProps) => {
     [commitValue],
   );
 
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-col items-center gap-1">
-        <input
-          type="range"
-          className="discordia-slider w-full h-2.5 bg-base-discordia-lighter rounded-lg appearance-none cursor-pointer range-thumb:hover:scale-120  transition-all"
-          min={min}
-          max={max}
-          step={step}
-          value={localValue}
-          onChange={doLocalChange}
-          onPointerUp={handleChange}
-          onKeyUp={handleRangeKeyUp}
-          onBlur={handleChange}
-        />
+  const numberInput = (
+    <input
+      type="number"
+      className="w-24 shrink-0 bg-black/30 text-gray-100 text-right text-[15px] font-medium rounded px-2.5 py-1 border border-white/15 hover:border-white/25 focus:outline-none focus:ring-2 focus:ring-input-ring transition-colors"
+      value={localValue}
+      step={step}
+      max={max}
+      min={min}
+      onChange={doLocalChange}
+      onBlur={handleChange}
+    />
+  );
 
-        <div className="w-full text-center">
-          <input
-            type="number"
-            className="w-full bg-base-discordia-lighter text-white text-center rounded-md p-1 border border-gray-600"
-            value={localValue}
-            step={step}
-            max={max}
-            min={min}
-            onChange={doLocalChange}
-            onBlur={handleChange}
-          />
+  const rangeInput = (
+    <input
+      type="range"
+      className="discordia-slider w-full rounded-full appearance-none cursor-pointer transition-all"
+      min={min}
+      max={max}
+      step={step}
+      value={localValue}
+      onChange={doLocalChange}
+      onPointerUp={handleChange}
+      onKeyUp={handleRangeKeyUp}
+      onBlur={handleChange}
+    />
+  );
+
+  if (label) {
+    return (
+      <div className="flex flex-col gap-2 w-full">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <label className="text-[15px] font-medium text-gray-200 truncate">
+              {label}
+            </label>
+            {labelAddon}
+          </div>
+          {numberInput}
         </div>
+        {rangeInput}
       </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-3 w-full">
+      <div className="flex-1 min-w-0 flex items-center">{rangeInput}</div>
+      {numberInput}
     </div>
   );
 };

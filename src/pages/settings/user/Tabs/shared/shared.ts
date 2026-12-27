@@ -1,2 +1,2 @@
 export const SECTION_CARD_CLASS =
-  'rounded-xl border border-base-discordia-lighter bg-base-discordia-lighter/40 p-5';
+  'rounded-md border border-white/10 bg-white/[0.03] p-5';

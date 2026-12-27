@@ -216,7 +216,7 @@ export function ModalProvider({ children }: { children: ReactNode }) {
                 key={id}
                 isVisible={!!visibleMap[id]}
                 isTop={idx === stack.length - 1}
-                zIndex={60 + idx}
+                zIndex={4600 + idx}
                 onClose={handleClose}
               >
                 <Suspense

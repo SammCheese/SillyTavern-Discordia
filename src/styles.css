@@ -52,13 +52,6 @@
 }
 
 @font-face {
-  font-family: 'gg-sans-medium';
-  src: url('../assets/fonts/gg-sans-Medium.ttf') format('truetype');
-  font-weight: 500;
-  font-display: swap;
-}
-
-@font-face {
   font-family: 'gg-sans';
   src: url('../assets/fonts/gg-sans-Regular.ttf') format('truetype');
   font-weight: 400;
@@ -66,9 +59,30 @@
 }
 
 @font-face {
+  font-family: 'gg-sans';
+  src: url('../assets/fonts/gg-sans-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'gg-sans';
+  src: url('../assets/fonts/gg-sans-Bold.ttf') format('truetype');
+  font-weight: 600 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'gg-sans-medium';
+  src: url('../assets/fonts/gg-sans-Medium.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
   font-family: 'gg-sans-bold';
   src: url('../assets/fonts/gg-sans-Bold.ttf') format('truetype');
-  font-weight: 700;
+  font-weight: 100 900;
   font-display: swap;
 }
 
@@ -92,6 +106,18 @@ body {
 
   position: relative;
   background-color: var(--discordia-background-color);
+  color-scheme: dark;
+}
+
+#discordia-root input[type='number']::-webkit-inner-spin-button,
+#discordia-root input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+#discordia-root input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 #discordia-root::before {
@@ -143,7 +169,11 @@ body {
 }
 
 input[type='range'].discordia-slider {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.16);
+
   &::-webkit-slider-runnable-track {
+    height: 6px !important;
     border-radius: 9999px !important;
   }
 
@@ -151,21 +181,37 @@ input[type='range'].discordia-slider {
     appearance: none !important;
     width: 16px !important;
     height: 16px !important;
+    margin-top: -5px !important;
     background: var(--color-blurple) !important;
+    border: 2px solid rgba(255, 255, 255, 0.9) !important;
     border-radius: 50% !important;
-    transition: transform 0.2s ease-in-out !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45) !important;
+    transition: transform 0.15s ease-in-out !important;
+  }
+
+  &:hover::-webkit-slider-thumb {
+    transform: scale(1.12);
+  }
+
+  &::-moz-range-track {
+    height: 6px !important;
+    background: rgba(255, 255, 255, 0.16) !important;
+    border-radius: 9999px !important;
   }
 
   &::-moz-range-thumb {
     width: 16px !important;
     height: 16px !important;
+    background: var(--color-blurple) !important;
+    border: 2px solid rgba(255, 255, 255, 0.9) !important;
     border-radius: 50% !important;
-    transition: transform 0.2s ease-in-out !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45) !important;
+    transition: transform 0.15s ease-in-out !important;
   }
 
   &::-moz-range-progress {
     background: var(--color-blurple) !important;
-    height: 5px !important;
+    height: 6px !important;
     border-radius: 9999px !important;
   }
 
@@ -180,7 +226,7 @@ input[type='range'].discordia-slider {
     height: 16px !important;
     background: var(--color-blurple) !important;
     border-radius: 50% !important;
-    transition: transform 0.2s ease-in-out !important;
+    transition: transform 0.15s ease-in-out !important;
   }
 
   &::-ms-fill-lower {
@@ -208,7 +254,12 @@ input.file-picker {
 }
 
 select {
-  padding: 8px !important;
+  padding: 8px 28px 8px 12px !important;
+}
+
+#discordia-root select {
+  margin-bottom: 0;
+  background-position: right 10px center;
 }
 
 .mes:hover {
@@ -263,6 +314,14 @@ dialog.popup {
   backdrop-filter: blur(var(--SmartThemeBlurStrength, 10px));
   background-color: var(--SmartThemeBlurTintColor);
   border-right: rgba(255, 255, 255, 0.1) 1px solid;
+  contain: layout style;
+  will-change: transform;
+}
+
+#channels-list-container,
+#characters-list,
+.settings-content {
+  overscroll-behavior: contain;
 }
 
 #server-container {
@@ -310,19 +369,32 @@ dialog.popup {
 
 #sheld {
   height: 100dvh;
-  width: calc(100dvw - var(--sidebar-width));
   position: absolute;
-  left: var(--sidebar-width);
   top: 0;
   max-height: unset;
+}
+
+@media (min-width: 1001px) {
+  #sheld {
+    width: calc(100dvw - var(--sidebar-width));
+    left: var(--sidebar-width);
+  }
+}
+
+@media (max-width: 1000px) {
+  #sheld {
+    width: 100dvw;
+    left: 0;
+  }
 }
 
 #user-settings-buttons {
   margin-left: auto;
   display: flex;
   flex-direction: row;
-  gap: 8px;
-  margin-right: 8px;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
 }
 
 #user-profile-container {
@@ -331,7 +403,11 @@ dialog.popup {
   background-color: rgba(255, 255, 255, 0.05);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
+}
+
+#send_textarea::placeholder {
+  text-align: left !important;
 }
 
 #send_form {
@@ -450,27 +526,38 @@ body:has(#extras_menu_button) #extensionsMenuButton {
 
 #home-button,
 #char-lib-button {
-  border: gray 1px solid !important;
-  border-radius: 15px !important;
+  width: 48px;
+  height: 48px;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 12px !important;
   display: flex;
   justify-content: center;
   align-items: center;
   cursor: pointer;
+  color: rgba(255, 255, 255, 0.9);
+  transition:
+    background-color 0.15s ease-out,
+    border-color 0.15s ease-out;
   &:hover {
-    background-color: rgba(255, 255, 255, 0.1) !important;
+    background-color: var(--color-blurple) !important;
+    border-color: transparent !important;
+    color: #fff;
   }
 }
 
 .divider {
-  background-color: rgba(255, 255, 255, 0.1) !important;
+  background-color: rgba(255, 255, 255, 0.12) !important;
   min-height: 1px !important;
   margin-top: 8px !important;
   margin-bottom: 8px !important;
   margin-left: auto !important;
   margin-right: auto !important;
   &#characters-divider {
-    min-width: 60% !important;
-    width: 60% !important;
+    min-width: 32px !important;
+    width: 32px !important;
+    min-height: 2px !important;
+    border-radius: 9999px;
   }
   &#channel-divider {
     min-width: 90% !important;
@@ -504,6 +591,7 @@ body.reduced-motion #discordia-root *,
 body.reduced-motion #context-menu-backdrop * {
   transition-duration: 0s !important;
   animation-duration: 0s !important;
+  will-change: auto !important;
 }
 
 body.discordia-low-gfx .mes:hover {

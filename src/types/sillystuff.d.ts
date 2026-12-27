@@ -18,6 +18,11 @@ type Chat = {
   file_id: string;
   file_name: string;
   char_id?: number;
+  char_name?: string;
+  chat_name?: string;
+  date_short?: string;
+  date_long?: string;
+  char_thumbnail?: string;
   avatar?: string;
   is_group?: boolean;
   group?: string;

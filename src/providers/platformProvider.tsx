@@ -54,12 +54,25 @@ export const PlatformProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const handleResize = () => {
-      setPlatformInfo((prev) => ({
-        ...prev,
-        isSmallScreen: window.innerWidth <= 768,
-        screenWidth: window.innerWidth,
-        screenHeight: window.innerHeight,
-      }));
+      const nextWidth = window.innerWidth;
+      const nextHeight = window.innerHeight;
+      const nextSmall = nextWidth <= 768;
+
+      setPlatformInfo((prev) => {
+        if (
+          prev.isSmallScreen === nextSmall &&
+          prev.screenWidth === nextWidth &&
+          prev.screenHeight === nextHeight
+        ) {
+          return prev;
+        }
+        return {
+          ...prev,
+          isSmallScreen: nextSmall,
+          screenWidth: nextWidth,
+          screenHeight: nextHeight,
+        };
+      });
     };
 
     const debouncedHandleResize = createDebouncedResize(handleResize, 200);

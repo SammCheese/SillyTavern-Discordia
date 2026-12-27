@@ -1,9 +1,10 @@
 /* eslint-disable @eslint-react/hooks-extra/no-direct-set-state-in-use-effect */
 
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import Button from '../../../../components/common/Button/Button';
+import Button, {
+  ButtonLook,
+} from '../../../../components/common/Button/Button';
 import Checkbox from '../../../../components/common/Checkbox/Checkbox';
-import Divider from '../../../../components/common/Divider/Divider';
 import Input from '../../../../components/common/Input/Input';
 import Select from '../../../../components/common/Select/Select';
 import SamplerSlider from '../components/SamplerSlider';
@@ -226,50 +227,57 @@ const ChatCompletionSamplerSettings = () => {
     source === chat_completion_sources.MAKERSUITE ||
     source === chat_completion_sources.VERTEXAI;
 
+  const sectionCardClass =
+    'rounded-md border border-white/10 bg-white/[0.03] p-4 flex flex-col gap-3';
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <h3 className="text-lg font-semibold">Presets</h3>
+      <div className={sectionCardClass}>
+        <h3 className="text-base font-semibold">Presets</h3>
         <Select
           options={presetOptions}
           value={presetValue}
           onChange={handlePresetChange}
         />
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             label="Update"
+            look={ButtonLook.PRIMARY}
             onClick={() => triggerNativeButton('#update_oai_preset')}
           />
           <Button
             label="Save As"
+            look={ButtonLook.SECONDARY}
             onClick={() => triggerNativeButton('#new_oai_preset')}
           />
           <Button
             label="Rename"
+            look={ButtonLook.SECONDARY}
             onClick={() =>
               triggerNativeButton('[data-preset-manager-rename="openai"]')
             }
           />
           <Button
             label="Import"
+            look={ButtonLook.SECONDARY}
             onClick={() => triggerNativeButton('#import_oai_preset')}
           />
           <Button
             label="Export"
+            look={ButtonLook.SECONDARY}
             onClick={() => triggerNativeButton('#export_oai_preset')}
           />
           <Button
             label="Delete"
+            look={ButtonLook.DANGER}
             onClick={() => triggerNativeButton('#delete_oai_preset')}
           />
         </div>
       </div>
 
-      <Divider />
-
-      <div className="flex flex-col gap-3">
-        <h3 className="text-lg font-semibold">Generation</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 justify-items-center">
+      <div className={sectionCardClass}>
+        <h3 className="text-base font-semibold">Generation</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {generationSliders(maxContextCap).map((item) => (
             <SamplerSlider
               key={item.id}
@@ -282,23 +290,23 @@ const ChatCompletionSamplerSettings = () => {
             />
           ))}
         </div>
-        <Checkbox
-          label="Unlocked Context Size"
-          checked={Boolean(settings.max_context_unlocked)}
-          onChange={(value) => applySetting('max_context_unlocked', value)}
-        />
-        <Checkbox
-          label="Streaming"
-          checked={Boolean(settings.stream_openai)}
-          onChange={(value) => applySetting('stream_openai', value)}
-        />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1">
+          <Checkbox
+            label="Unlocked Context Size"
+            checked={Boolean(settings.max_context_unlocked)}
+            onChange={(value) => applySetting('max_context_unlocked', value)}
+          />
+          <Checkbox
+            label="Streaming"
+            checked={Boolean(settings.stream_openai)}
+            onChange={(value) => applySetting('stream_openai', value)}
+          />
+        </div>
       </div>
 
-      <Divider />
-
-      <div className="flex flex-col gap-3">
-        <h3 className="text-lg font-semibold">Sampling</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 justify-items-center">
+      <div className={sectionCardClass}>
+        <h3 className="text-base font-semibold">Sampling</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {samplerSliders.map((item) => (
             <SamplerSlider
               key={item.id}
@@ -313,11 +321,9 @@ const ChatCompletionSamplerSettings = () => {
         </div>
       </div>
 
-      <Divider />
-
-      <div className="flex flex-col gap-3">
-        <h3 className="text-lg font-semibold">Behavior</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+      <div className={sectionCardClass}>
+        <h3 className="text-base font-semibold">Behavior</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
           <Checkbox
             label="Continue prefill"
             checked={Boolean(settings.continue_prefill)}
@@ -345,9 +351,11 @@ const ChatCompletionSamplerSettings = () => {
           />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 ">
-          <div className="flex flex-col gap-1">
-            <label className="text-sm font-medium">Reasoning Effort</label>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-gray-300">
+              Reasoning Effort
+            </label>
             <Select
               options={[
                 { value: 'auto', label: 'Auto' },
@@ -364,8 +372,10 @@ const ChatCompletionSamplerSettings = () => {
             />
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label className="text-sm font-medium">Verbosity</label>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-gray-300">
+              Verbosity
+            </label>
             <Select
               options={[
                 { value: 'auto', label: 'Auto' },
@@ -378,8 +388,8 @@ const ChatCompletionSamplerSettings = () => {
             />
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label className="text-sm font-medium">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-gray-300">
               Character Names Behavior
             </label>
             <Select
@@ -396,8 +406,10 @@ const ChatCompletionSamplerSettings = () => {
             />
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label className="text-sm font-medium">Continue Postfix</label>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-gray-300">
+              Continue Postfix
+            </label>
             <Select
               options={[
                 { value: '', label: 'None' },
@@ -412,8 +424,10 @@ const ChatCompletionSamplerSettings = () => {
             />
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label className="text-sm font-medium">Inline Image Quality</label>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-gray-300">
+              Inline Image Quality
+            </label>
             <Select
               options={[
                 { value: 'auto', label: 'Auto' },
@@ -429,97 +443,98 @@ const ChatCompletionSamplerSettings = () => {
         </div>
       </div>
 
-      <Divider />
-
       {showRequestImageFields && (
-        <>
-          <div className="flex flex-col gap-3">
-            <h3 className="text-lg font-semibold">Inline Images</h3>
-            <Checkbox
-              label="Request inline images"
-              checked={Boolean(settings.request_images)}
-              onChange={(value) => applySetting('request_images', value)}
-            />
+        <div className={sectionCardClass}>
+          <h3 className="text-base font-semibold">Inline Images</h3>
+          <Checkbox
+            label="Request inline images"
+            checked={Boolean(settings.request_images)}
+            onChange={(value) => applySetting('request_images', value)}
+          />
 
-            {Boolean(settings.request_images) && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1">
-                  <label className="text-sm font-medium">Resolution</label>
-                  <Select
-                    options={[
-                      { value: '', label: 'Auto' },
-                      { value: '1K', label: '1K' },
-                      { value: '2K', label: '2K' },
-                      { value: '4K', label: '4K' },
-                    ]}
-                    value={String(settings.request_image_resolution || '')}
-                    onChange={(value) =>
-                      applySetting('request_image_resolution', String(value))
-                    }
-                  />
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  <label className="text-sm font-medium">Aspect Ratio</label>
-                  <Select
-                    options={[
-                      { value: '', label: 'Auto' },
-                      { value: '1:1', label: '1:1' },
-                      { value: '9:16', label: '9:16' },
-                      { value: '16:9', label: '16:9' },
-                      { value: '3:4', label: '3:4' },
-                      { value: '4:3', label: '4:3' },
-                      { value: '3:2', label: '3:2' },
-                      { value: '2:3', label: '2:3' },
-                      { value: '5:4', label: '5:4' },
-                      { value: '4:5', label: '4:5' },
-                      { value: '21:9', label: '21:9' },
-                    ]}
-                    value={String(settings.request_image_aspect_ratio || '')}
-                    onChange={(value) =>
-                      applySetting('request_image_aspect_ratio', String(value))
-                    }
-                  />
-                </div>
+          {Boolean(settings.request_images) && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium text-gray-300">
+                  Resolution
+                </label>
+                <Select
+                  options={[
+                    { value: '', label: 'Auto' },
+                    { value: '1K', label: '1K' },
+                    { value: '2K', label: '2K' },
+                    { value: '4K', label: '4K' },
+                  ]}
+                  value={String(settings.request_image_resolution || '')}
+                  onChange={(value) =>
+                    applySetting('request_image_resolution', String(value))
+                  }
+                />
               </div>
-            )}
-          </div>
-          <Divider />
-        </>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium text-gray-300">
+                  Aspect Ratio
+                </label>
+                <Select
+                  options={[
+                    { value: '', label: 'Auto' },
+                    { value: '1:1', label: '1:1' },
+                    { value: '9:16', label: '9:16' },
+                    { value: '16:9', label: '16:9' },
+                    { value: '3:4', label: '3:4' },
+                    { value: '4:3', label: '4:3' },
+                    { value: '3:2', label: '3:2' },
+                    { value: '2:3', label: '2:3' },
+                    { value: '5:4', label: '5:4' },
+                    { value: '4:5', label: '4:5' },
+                    { value: '21:9', label: '21:9' },
+                  ]}
+                  value={String(settings.request_image_aspect_ratio || '')}
+                  onChange={(value) =>
+                    applySetting('request_image_aspect_ratio', String(value))
+                  }
+                />
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       <Accordion title="Logit Bias" isOpen={false}>
         <div className="flex flex-col gap-3">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1">
-              <label className="text-sm font-medium">Preset</label>
-              <Select
-                options={biasPresetOptions}
-                value={selectedBiasPreset}
-                onChange={handleBiasPresetChange}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2 self-end">
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium text-gray-300">Preset</label>
+            <Select
+              options={biasPresetOptions}
+              value={selectedBiasPreset}
+              onChange={handleBiasPresetChange}
+            />
+            <div className="flex flex-wrap gap-2">
               <Button
                 label="New"
+                look={ButtonLook.SECONDARY}
                 onClick={() =>
                   triggerNativeButton('#openai_logit_bias_new_preset')
                 }
               />
               <Button
                 label="Import"
+                look={ButtonLook.SECONDARY}
                 onClick={() =>
                   triggerNativeButton('#openai_logit_bias_import_preset')
                 }
               />
               <Button
                 label="Export"
+                look={ButtonLook.SECONDARY}
                 onClick={() =>
                   triggerNativeButton('#openai_logit_bias_export_preset')
                 }
               />
               <Button
                 label="Delete"
+                look={ButtonLook.DANGER}
                 onClick={() =>
                   triggerNativeButton('#openai_logit_bias_delete_preset')
                 }
@@ -527,10 +542,15 @@ const ChatCompletionSamplerSettings = () => {
             </div>
           </div>
 
-          <Button
-            label="Add bias entry"
-            onClick={() => triggerNativeButton('#openai_logit_bias_new_entry')}
-          />
+          <div className="flex">
+            <Button
+              label="Add bias entry"
+              look={ButtonLook.PRIMARY}
+              onClick={() =>
+                triggerNativeButton('#openai_logit_bias_new_entry')
+              }
+            />
+          </div>
 
           <div className="flex flex-col gap-2">
             {biasEntries.length === 0 && (
@@ -541,7 +561,7 @@ const ChatCompletionSamplerSettings = () => {
             {biasEntries.map((entry, index) => (
               <div
                 key={entry.id ?? index}
-                className="grid grid-cols-1 md:grid-cols-[1fr_120px_100px] gap-2 bg-black/20 p-2 rounded"
+                className="grid grid-cols-1 md:grid-cols-[1fr_120px_auto] gap-2 bg-black/20 p-2.5 rounded border border-white/8"
               >
                 <Input
                   label="Token/Text"
@@ -560,6 +580,7 @@ const ChatCompletionSamplerSettings = () => {
                 <div className="flex items-end">
                   <Button
                     label="Remove"
+                    look={ButtonLook.DANGER}
                     onClick={() => removeBiasEntry(index)}
                   />
                 </div>

@@ -11,19 +11,20 @@ const ChannelHeaderEntry = ({ icon, onClick }: ChannelHeaderEntryProps) => {
   }, [onClick, icon]);
 
   return (
-    <div
-      className="py-2 px-2.5 select-none cursor-pointer font-gg-sans-bold rounded-md mr-1 w-full flex items-center gap-2 group"
+    <button
+      type="button"
+      className="min-h-11 py-2.5 px-3 select-none cursor-pointer font-gg-sans-bold rounded-md w-full flex items-center gap-3 group hover:bg-lighter active:bg-lighter/80 transition-colors bg-transparent border-none text-left touch-manipulation"
       title={icon.title}
       onClick={handleClick}
     >
       <div
-        style={{ fontSize: '28px' }}
-        className={`${icon.className} group-hover:opacity-100! `}
+        style={{ fontSize: '21px' }}
+        className={`${icon.className} w-6 shrink-0 text-center opacity-80! group-hover:opacity-100! transition-opacity`}
       />
-      <div className="group-hover:text-white truncate text-gray-500">
+      <div className="text-base text-gray-200 group-hover:text-white truncate transition-colors">
         {icon.title}
       </div>
-    </div>
+    </button>
   );
 };
 

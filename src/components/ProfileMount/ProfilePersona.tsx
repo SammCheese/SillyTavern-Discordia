@@ -52,10 +52,10 @@ const ProfilePersona = () => {
   }, [currentPersona]);
 
   return (
-    <div className="relative w-full" ref={containerRef}>
+    <div className="relative flex-1 min-w-0" ref={containerRef}>
       <div
         id="profile-persona-container"
-        className="hover:bg-lighter select-none w-full cursor-pointer flex items-center rounded-md transition-colors ease-in-out"
+        className="hover:bg-lighter select-none w-full min-w-0 cursor-pointer flex items-center gap-1.5 py-0.5 pr-2 rounded-md transition-colors ease-in-out"
         onContextMenu={handleContextMenu}
         onClick={handleAvatarClick}
       >
@@ -78,9 +78,11 @@ const ProfilePersona = () => {
           />
         </div>
 
-        <div id="user-info">
-          {' '}
-          <div id="user-name" className="select-none font-gg-sans-bold">
+        <div id="user-info" className="min-w-0 flex-1">
+          <div
+            id="user-name"
+            className="select-none font-gg-sans-bold text-base truncate"
+          >
             {name}
           </div>
           <div id="user-status"></div>

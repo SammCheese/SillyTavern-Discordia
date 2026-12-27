@@ -81,8 +81,9 @@ const Popup = ({
 
   return (
     <div
-      className="absolute inset-0 z-9999 flex items-center justify-center p-4 transition-all duration-200 ease-out"
+      className="fixed inset-0 flex items-center justify-center p-4 transition-all duration-200 ease-out"
       style={{
+        zIndex: 4900,
         backgroundColor: isClosing ? 'rgba(0, 0, 0, 0)' : 'rgba(0, 0, 0, 0.6)',
         backdropFilter: isClosing ? 'blur(0px)' : 'blur(2px)',
         opacity: isClosing ? 0 : 1,

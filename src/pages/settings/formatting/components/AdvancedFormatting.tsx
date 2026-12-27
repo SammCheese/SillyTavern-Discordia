@@ -1,6 +1,8 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import Accordion from '../../../../components/common/Accordion/Accordion';
-import Button from '../../../../components/common/Button/Button';
+import Button, {
+  ButtonLook,
+} from '../../../../components/common/Button/Button';
 import Checkbox from '../../../../components/common/Checkbox/Checkbox';
 import Input from '../../../../components/common/Input/Input';
 import Select from '../../../../components/common/Select/Select';
@@ -300,39 +302,45 @@ const AdvancedFormatting = ({ mode }: AdvancedFormattingProps) => {
 
   const renderPresetActions = useCallback(
     (prefix: string, deleteSelector?: string) => (
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button
           label="Update"
+          look={ButtonLook.PRIMARY}
           onClick={() =>
             triggerNativeButton(`[data-preset-manager-update="${prefix}"]`)
           }
         />
         <Button
           label="Save As"
+          look={ButtonLook.SECONDARY}
           onClick={() =>
             triggerNativeButton(`[data-preset-manager-new="${prefix}"]`)
           }
         />
         <Button
           label="Rename"
+          look={ButtonLook.SECONDARY}
           onClick={() =>
             triggerNativeButton(`[data-preset-manager-rename="${prefix}"]`)
           }
         />
         <Button
           label="Import"
+          look={ButtonLook.SECONDARY}
           onClick={() =>
             triggerNativeButton(`[data-preset-manager-import="${prefix}"]`)
           }
         />
         <Button
           label="Export"
+          look={ButtonLook.SECONDARY}
           onClick={() =>
             triggerNativeButton(`[data-preset-manager-export="${prefix}"]`)
           }
         />
         <Button
           label="Delete"
+          look={ButtonLook.DANGER}
           onClick={() =>
             triggerNativeButton(
               deleteSelector || `[data-preset-manager-delete="${prefix}"]`,
@@ -392,17 +400,22 @@ const AdvancedFormatting = ({ mode }: AdvancedFormattingProps) => {
         <div className="flex flex-col gap-4">
           {!isChatCompletion ? (
             <>
-              <Select
-                options={syspromptOptions}
-                value={String(values.sysprompt_select ?? '')}
-                onChange={(value) =>
-                  applyValue(
-                    'sysprompt_select',
-                    '#sysprompt_select',
-                    String(value),
-                  )
-                }
-              />
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium text-gray-300">
+                  Preset
+                </label>
+                <Select
+                  options={syspromptOptions}
+                  value={String(values.sysprompt_select ?? '')}
+                  onChange={(value) =>
+                    applyValue(
+                      'sysprompt_select',
+                      '#sysprompt_select',
+                      String(value),
+                    )
+                  }
+                />
+              </div>
               {renderPresetActions('sysprompt')}
               <Input
                 label="Prompt Content"
@@ -479,6 +492,9 @@ const AdvancedFormatting = ({ mode }: AdvancedFormattingProps) => {
         <Accordion title="Context Template" isOpen={false}>
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
+              <label className="text-sm font-medium text-gray-300">
+                Preset
+              </label>
               <Select
                 options={contextOptions}
                 value={String(values.context_presets ?? '')}
@@ -677,6 +693,9 @@ const AdvancedFormatting = ({ mode }: AdvancedFormattingProps) => {
         >
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
+              <label className="text-sm font-medium text-gray-300">
+                Preset
+              </label>
               <Select
                 options={instructOptions}
                 value={String(values.instruct_presets ?? '')}
@@ -1023,13 +1042,18 @@ const AdvancedFormatting = ({ mode }: AdvancedFormattingProps) => {
 
       <Accordion title="Tokenizer" isOpen={false}>
         <div className="flex flex-col gap-3">
-          <Select
-            options={tokenizerOptions}
-            value={String(values.tokenizer ?? '')}
-            onChange={(value) =>
-              applyValue('tokenizer', '#tokenizer', String(value))
-            }
-          />
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-gray-300">
+              Tokenizer
+            </label>
+            <Select
+              options={tokenizerOptions}
+              value={String(values.tokenizer ?? '')}
+              onChange={(value) =>
+                applyValue('tokenizer', '#tokenizer', String(value))
+              }
+            />
+          </div>
           <Input
             label="Token Padding"
             type="number"
@@ -1043,7 +1067,7 @@ const AdvancedFormatting = ({ mode }: AdvancedFormattingProps) => {
 
       <Accordion title="Reasoning" isOpen={false}>
         <div className="flex flex-col gap-3">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             <Checkbox
               label="Auto-parse"
               checked={Boolean(values.reasoning_auto_parse)}
@@ -1104,6 +1128,7 @@ const AdvancedFormatting = ({ mode }: AdvancedFormattingProps) => {
           />
 
           <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium text-gray-300">Preset</label>
             <Select
               options={reasoningOptions}
               value={String(values.reasoning_select ?? '')}

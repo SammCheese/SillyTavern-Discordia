@@ -188,12 +188,14 @@ export function ContextMenuProvider({ children }: { children: ReactNode }) {
           createPortal(
             <div
               id="context-menu-backdrop"
-              className="z-60 fixed top-0 left-0 w-dvw h-dvh"
+              style={{ zIndex: 4800 }}
+              className="fixed top-0 left-0 w-dvw h-dvh"
             >
               <div
                 ref={menuRef}
                 style={{
                   position: 'fixed',
+                  zIndex: 4810,
                   opacity: isVisible ? 1 : 0,
                   backgroundColor: 'var(--SmartThemeBlurTintColor, #2a2a2a)',
                 }}

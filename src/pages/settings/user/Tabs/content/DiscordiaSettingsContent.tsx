@@ -22,11 +22,18 @@ const DiscordiaSettingsContent: SettingsContentRenderer = ({ item }) => {
 
   return (
     <div className={SECTION_CARD_CLASS}>
-      <div className="text-2xl font-gg-sans-bold mb-2">{item.label}</div>
+      <div className="mb-4">
+        <div className="text-xl font-gg-sans-bold">{item.label}</div>
+        {item.description && (
+          <p className="text-sm text-gray-400 mt-0.5">{item.description}</p>
+        )}
+      </div>
 
-      <div className="p-4">
-        <div className="text-lg font-gg-sans-bold mb-4">Behavior</div>
-        <div className="flex items-center justify-between mb-4">
+      <div className="rounded bg-black/20 border border-white/10 p-4 flex flex-col gap-3">
+        <div className="text-sm font-semibold uppercase tracking-wider text-gray-400">
+          Behavior
+        </div>
+        <div className="flex flex-col gap-2.5">
           <Checkbox
             label="Legacy Message Editing"
             checked={settings.behavior.legacyEditing}

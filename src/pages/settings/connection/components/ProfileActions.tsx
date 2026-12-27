@@ -222,7 +222,7 @@ const ProfileActions = ({
   }, [onDeleteProfile, openPopup, selectedProfile]);
 
   return (
-    <div className="grid-cols-3 grid-rows-2 grid gap-1">
+    <div className="flex flex-wrap gap-2">
       <input
         ref={fileInputRef}
         type="file"
@@ -230,11 +230,30 @@ const ProfileActions = ({
         className="hidden"
         onChange={handleImportFile}
       />
-      <Button label="Save" onClick={handleSave} disabled={!hasSelection} />
-      <Button label="New" onClick={handleNew} />
-      <Button label="Rename" onClick={handleRename} disabled={!hasSelection} />
-      <Button label="Import" onClick={handleImportClick} />
-      <Button label="Export" onClick={handleExport} disabled={!hasSelection} />
+      <Button
+        label="Save"
+        look={ButtonLook.PRIMARY}
+        onClick={handleSave}
+        disabled={!hasSelection}
+      />
+      <Button label="New" look={ButtonLook.SECONDARY} onClick={handleNew} />
+      <Button
+        label="Rename"
+        look={ButtonLook.SECONDARY}
+        onClick={handleRename}
+        disabled={!hasSelection}
+      />
+      <Button
+        label="Import"
+        look={ButtonLook.SECONDARY}
+        onClick={handleImportClick}
+      />
+      <Button
+        label="Export"
+        look={ButtonLook.SECONDARY}
+        onClick={handleExport}
+        disabled={!hasSelection}
+      />
       <Button
         label="Delete"
         look={ButtonLook.DANGER}

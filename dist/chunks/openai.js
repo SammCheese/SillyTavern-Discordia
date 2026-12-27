@@ -1,1 +1,1 @@
-import{G as s}from"./index.js";const t=await s("@scripts/openai"),{chat_completion_sources:o,oai_settings:a,custom_prompt_post_processing_types:p,settingsToUpdate:e}=t;export{p as a,o as c,a as o,e as s};
+import{i as s}from"./index.js";const t=await s("@scripts/openai"),{chat_completion_sources:o,oai_settings:a,custom_prompt_post_processing_types:i,settingsToUpdate:p}=t;export{i as a,o as c,a as o,p as s};

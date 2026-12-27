@@ -29,7 +29,7 @@ const Select: FC<SelectProps> = ({
 
   return (
     <select
-      className="border border-gray-300 rounded bg-white disabled:bg-gray-100 disabled:cursor-not-allowed"
+      className="w-full rounded border border-white/15 bg-black/30 text-[15px] text-gray-100 hover:border-white/25 focus:outline-none focus:ring-2 focus:ring-input-ring disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
       value={value}
       onChange={handleChange}
       disabled={disabled}

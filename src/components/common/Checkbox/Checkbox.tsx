@@ -28,35 +28,32 @@ const Checkbox = ({ label, checked = false, onChange }: CheckboxProps) => {
   );
 
   return (
-    <div className="flex items-center gap-2">
-      <label className="inline-flex items-center cursor-pointer relative">
+    <div className="flex items-center py-0.5">
+      <label className="group inline-flex items-center cursor-pointer relative select-none">
         <input
           type="checkbox"
-          className="appearance-none opacity-0 w-6 h-6 left-0 m-0 p-0 top-0"
+          className="peer appearance-none opacity-0 w-5 h-5 left-0 m-0 p-0 top-0"
           style={{
-            height: '24px !important',
-            width: '24px !important',
+            height: '20px',
+            width: '20px',
             position: 'absolute',
           }}
           checked={checkedState}
           onChange={toggleCheckbox}
         />
         <div
-          className={`w-6 h-6  rounded flex items-center justify-center cursor-pointer ${checkedState ? 'border-blurple' : 'border-white'} hover:border-blurple border-2`}
-          style={{
-            backgroundColor: checkedState
-              ? 'var(--color-blurple)'
-              : 'transparent',
-            border: checkedState ? 'none' : '2px solid var(--color-white)',
-            transition: 'all 0.2s ease-in-out',
-          }}
+          className={`w-5 h-5 shrink-0 rounded flex items-center justify-center cursor-pointer border-2 transition-colors duration-150 peer-focus-visible:ring-2 peer-focus-visible:ring-input-ring ${
+            checkedState
+              ? 'border-transparent bg-blurple'
+              : 'border-white/30 bg-black/20 group-hover:border-white/60'
+          }`}
         >
           <svg
             aria-hidden="true"
             role="img"
             xmlns="http://www.w3.org/2000/svg"
-            width="18"
-            height="18"
+            width="14"
+            height="14"
             fill="none"
             viewBox="0 0 24 24"
           >
@@ -68,7 +65,9 @@ const Checkbox = ({ label, checked = false, onChange }: CheckboxProps) => {
             ></path>
           </svg>
         </div>
-        <span className="ml-2 text-gray-200">{label}</span>
+        <span className="ml-2.5 text-[15px] text-gray-200 group-hover:text-white transition-colors">
+          {label}
+        </span>
       </label>
     </div>
   );

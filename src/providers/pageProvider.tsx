@@ -110,11 +110,9 @@ export function PageProvider({ children }: { children: ReactNode }) {
       <PageContext value={contextValue}>
         {content &&
           createPortal(
-            <div>
-              <OpenPage isVisible={isVisible} onClose={closePage}>
-                {content}
-              </OpenPage>
-            </div>,
+            <OpenPage isVisible={isVisible} onClose={closePage}>
+              {content}
+            </OpenPage>,
             rootContainer,
           )}
         {children}

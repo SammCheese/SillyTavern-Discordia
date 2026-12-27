@@ -1,6 +1,5 @@
-import { lazy, type CSSProperties, useCallback, useState, memo } from 'react';
-
-const Input = lazy(() => import('../Input/Input'));
+import { type CSSProperties, useCallback, useState, memo } from 'react';
+import Input from '../Input/Input';
 
 interface SearchBarProps {
   onInput: (query: string) => void;

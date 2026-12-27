@@ -1,5 +1,4 @@
 import { memo, useCallback, useMemo, useState } from 'react';
-import Divider from '../../../../components/common/Divider/Divider';
 import { textgen_settings_schema } from '../data/samplers';
 import SettingsRow from '../components/SettingsRow';
 import Select from '../../../../components/common/Select/Select';
@@ -63,19 +62,21 @@ const TextCompletionSamplerSettings = () => {
     [],
   );
 
+  const sectionCardClass =
+    'rounded-md border border-white/10 bg-white/[0.03] p-4 flex flex-col gap-3';
+
   const renderedSettings = useMemo(() => {
     const unlocked = Boolean(settings.max_context_unlocked);
     return Object.entries(textgen_settings_schema(unlocked).TextGenWebUI).map(
       ([key]) => (
-        <div key={key} className="w-full">
-          <h3 className="text-xl font-semibold mb-2 ml-4">{key}</h3>
+        <div key={key} className={sectionCardClass}>
+          <h3 className="text-base font-semibold">{key}</h3>
           <SettingsRow
             key={key}
             settings={textgen_settings_schema(unlocked).TextGenWebUI[key]!}
             values={settings}
             onChange={onChange}
           />
-          <Divider key={`${key}-divider`} />
         </div>
       ),
     );
@@ -114,8 +115,9 @@ const TextCompletionSamplerSettings = () => {
   }, []);
 
   return (
-    <>
-      <div className="mb-4 w-full flex flex-col gap-2">
+    <div className="flex flex-col gap-4">
+      <div className={sectionCardClass}>
+        <h3 className="text-base font-semibold">Preset</h3>
         <Select
           options={presets}
           onChange={handlePresetChange}
@@ -123,9 +125,8 @@ const TextCompletionSamplerSettings = () => {
         />
       </div>
 
-      <Divider />
-
-      <div>
+      <div className={sectionCardClass}>
+        <h3 className="text-base font-semibold">Generation</h3>
         <SettingsRow
           settings={
             textgen_settings_schema(Boolean(settings.max_context_unlocked))
@@ -136,10 +137,8 @@ const TextCompletionSamplerSettings = () => {
         />
       </div>
 
-      <Divider />
-
-      <div>{renderedSettings}</div>
-    </>
+      {renderedSettings}
+    </div>
   );
 };
 

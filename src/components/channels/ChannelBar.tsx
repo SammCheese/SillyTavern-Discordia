@@ -13,9 +13,9 @@ import { useSidebarData } from '../../providers/contentProviders/sidebarStatePro
 import PlusIcon from './components/PlusIcon';
 
 import { doNewChat, event_types } from '../../st/script';
-const Divider = lazy(() => import('../common/Divider/Divider'));
-const ChannelEntry = lazy(() => import('./components/ChannelEntry'));
-const SearchBar = lazy(() => import('../common/search/search'));
+import Divider from '../common/Divider/Divider';
+import ChannelEntry from './components/ChannelEntry';
+import SearchBar from '../common/search/search';
 
 const ExtensionSettings = lazy(
   () => import('../../pages/settings/extensions/ExtensionSettings'),
@@ -169,8 +169,8 @@ const ChannelBar = () => {
       <div id="channel-container" className="px-1 select-none">
         <SearchBar onInput={handleSearchInput} />
         <Divider />
-        <div id="channel-header">
-          <div id="channel-icons-container">
+        <div id="channel-header" className="shrink-0">
+          <div id="channel-icons-container" className="flex flex-col gap-1">
             {iconsFiltered?.map((icon, index) => (
               <ChannelHeaderEntry
                 icon={icon}
@@ -180,8 +180,11 @@ const ChannelBar = () => {
             ))}
           </div>
         </div>
-        <div id="channel-divider" className="divider"></div>
-        <div id="channel-header-title" className="flex flex-row items-center">
+        <div id="channel-divider" className="divider shrink-0"></div>
+        <div
+          id="channel-header-title"
+          className="flex flex-row items-center shrink-0"
+        >
           <div className="section-header font-gg-sans-bold grow self-center h-8 py-1">
             {title}
           </div>
@@ -197,11 +200,11 @@ const ChannelBar = () => {
         </div>
         <div
           id="channel-list"
-          className="flex flex-col items-center overflow-hidden"
+          className="flex-1 min-h-0 w-full flex flex-col items-center overflow-hidden"
         >
           <div
             id="channels-list-container"
-            className="w-full overflow-y-auto scrollbar-none"
+            className="w-full h-full overflow-y-auto scrollbar-none"
           >
             {/* Skeleton Chats for loading */}
             {isInitialLoad && (
@@ -233,7 +236,7 @@ const ChannelBar = () => {
                   currentChatId,
                 }}
                 overscanCount={5}
-                style={{ width: '100%' }}
+                style={{ width: '100%', height: '100%' }}
               />
             ) : (
               chatsMemo.map((chat, index) => (

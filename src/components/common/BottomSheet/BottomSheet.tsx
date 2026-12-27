@@ -126,7 +126,7 @@ const BottomSheet = ({
       // Explicit w-dvw/h-dvh: ST puts transform:translateZ(0) on <html>,
       // which reroutes fixed positioning to html's 0-height box — inset-0
       // alone collapses. Every overlay in this codebase sizes explicitly.
-      style={{ zIndex: 60 }}
+      style={{ zIndex: 4700 }}
       onClick={onClose}
     >
       <div

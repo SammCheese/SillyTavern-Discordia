@@ -42,7 +42,8 @@ export const Settings: UserSettingsCategory[] = [
         label: 'Admin Panel',
         description: 'Access administrative tools and settings.',
         searchTerms: ['admin', 'moderation', 'permissions'],
-        visibilityCondition: () => Boolean(userModule.isAdmin?.()),
+        visibilityCondition: () =>
+          Boolean(userModule.accountsEnabled && userModule.isAdmin?.()),
       },
     ],
   },
@@ -105,6 +106,7 @@ export const Settings: UserSettingsCategory[] = [
         variant: 'danger',
         hasSubMenu: false,
         type: 'action',
+        visibilityCondition: () => Boolean(userModule.accountsEnabled),
         action: async () => await logout(),
         searchTerms: ['sign out', 'session'],
       },

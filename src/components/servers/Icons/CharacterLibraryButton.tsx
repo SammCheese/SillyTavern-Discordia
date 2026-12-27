@@ -12,12 +12,12 @@ const CharacterLibraryButton = () => {
 
   return (
     <div
-      className="discord-entity-item w-12 h-12 self-center content-center cursor-pointer border rounded-2xl border-base-discordia-lighter"
+      className="discord-entity-item w-12 h-12 self-center content-center cursor-pointer"
       id="char-lib-button"
       title="Character Library"
       onClick={handleClick}
     >
-      <i className="fa fa-solid fa-robot text-[26px] "></i>
+      <i className="fa fa-solid fa-robot text-[22px]"></i>
     </div>
   );
 };

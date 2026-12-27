@@ -1,1 +1,1 @@
-import{G as e}from"./index.js";const t=await e("@scripts/textGenSettings"),s=t,{getTextGenServer:a,textgenerationwebui_settings:n,textgen_types:i,SERVER_INPUTS:r,textgenerationwebui_preset_names:g,textgenerationwebui_presets:x}=t;export{r as S,x as a,i as b,n as c,s as d,a as g,g as t};
+import{i as e}from"./index.js";const t=await e("@scripts/textGenSettings"),s=t,{getTextGenServer:a,textgenerationwebui_settings:n,textgen_types:i,SERVER_INPUTS:r,textgenerationwebui_preset_names:g,textgenerationwebui_presets:x}=t;export{r as S,x as a,i as b,n as c,s as d,a as g,g as t};

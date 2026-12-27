@@ -1,4 +1,4 @@
-import { useCallback, useMemo, lazy, memo } from 'react';
+import { useCallback, useMemo, memo } from 'react';
 import { List, type RowComponentProps } from 'react-window';
 import { useSearch } from '../../providers/searchProvider';
 import ErrorBoundary from '../common/ErrorBoundary/ErrorBoundary';
@@ -20,9 +20,9 @@ import { useExtensionState } from '../../providers/contentProviders/extensionPro
 import Tooltip from '../common/Tooltip/Tooltip';
 import { useSettings } from '../../providers/discordiaSettingsProvider';
 
-const ServerIcon = lazy(() => import('./Icons/ServerIcon'));
-const AddCharacterIcon = lazy(() => import('./Icons/AddCharacterIcon'));
-const HomeIcon = lazy(() => import('./Icons/HomeIcon'));
+import ServerIcon from './Icons/ServerIcon';
+import AddCharacterIcon from './Icons/AddCharacterIcon';
+import HomeIcon from './Icons/HomeIcon';
 
 interface ServerRowProps {
   entity: Entity;
@@ -148,20 +148,23 @@ const ServerBar = () => {
   return (
     <ErrorBoundary>
       <div id="character-container">
-        <div id="characters-header">
-          <HomeIcon onClick={onHomeClickHandler} />
-          <div id="characters-divider" className="divider"></div>
-        </div>
-
         <div
-          id="characters-list"
-          className="pt-0.5 flex flex-col items-center overflow-y-auto scrollbar-none"
+          id="characters-header"
+          className="w-full flex flex-col items-center gap-2 shrink-0"
         >
+          <HomeIcon onClick={onHomeClickHandler} />
           {hasCharLib && (
             <Tooltip text="Character Library" direction="right">
               <CharacterLibraryButton />
             </Tooltip>
           )}
+          <div id="characters-divider" className="divider"></div>
+        </div>
+
+        <div
+          id="characters-list"
+          className="pt-0.5 flex-1 min-h-0 flex flex-col items-center overflow-y-auto scrollbar-none"
+        >
           {/* Show skeletons while loading */}
           {isInitialLoad && (
             <div className="flex flex-col items-center w-full">
@@ -205,6 +208,7 @@ const ServerBar = () => {
               rowProps={{ data: itemData }}
               style={{
                 width: '100%',
+                height: '100%',
                 scrollbarWidth: 'none',
                 overflowY: 'auto',
               }}

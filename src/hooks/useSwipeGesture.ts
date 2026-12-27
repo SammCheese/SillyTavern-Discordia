@@ -6,13 +6,21 @@ interface SwipeGestureOptions {
   threshold?: number;
 }
 
+const IGNORED_SWIPE_SELECTOR =
+  'input, textarea, select, [contenteditable="true"], #open-page-container, [role="dialog"]';
+
+const shouldIgnoreSwipeOrigin = (target: EventTarget | null): boolean => {
+  if (!(target instanceof Element)) return false;
+  return Boolean(target.closest(IGNORED_SWIPE_SELECTOR));
+};
+
 /**
- * Horizontal swipe detection on `document.body`.
+ * Horizontal touch swipe detection on `document.body`.
  *
  * Listeners are native and passive so the browser never blocks scrolling on
- * them. A pointercancel/touchcancel (browser claiming the gesture for
- * scrolling) only cancels its own event family — touch events keep flowing
- * after a pointercancel, and dropping them would lose the swipe.
+ * them. Swipes starting inside interactive controls, sliders, settings pages,
+ * or dialogs are ignored so dragging a slider or scrolling a modal does not
+ * slide the sidebar.
  */
 export const useSwipeGesture = ({
   onSwipeRight,
@@ -21,13 +29,20 @@ export const useSwipeGesture = ({
 }: SwipeGestureOptions) => {
   useEffect(() => {
     const body = document.body;
-    let pointerActive = false;
-    let touchActive = false;
+    let activeFamily: 'pointer' | 'touch' | null = null;
     let startX = 0;
     let startY = 0;
     let endX = 0;
     let endY = 0;
     let lastMove = 0;
+
+    const reset = () => {
+      activeFamily = null;
+      startX = 0;
+      startY = 0;
+      endX = 0;
+      endY = 0;
+    };
 
     const trackMove = (clientX: number, clientY: number) => {
       const now = performance.now();
@@ -38,7 +53,10 @@ export const useSwipeGesture = ({
     };
 
     const onPointerDown = (e: PointerEvent) => {
-      pointerActive = true;
+      // Desktop mouse drags select text; only react to touch/pen swipes.
+      if (e.pointerType === 'mouse' || activeFamily === 'touch') return;
+      if (shouldIgnoreSwipeOrigin(e.target)) return;
+      activeFamily = 'pointer';
       startX = e.clientX ?? 0;
       startY = e.clientY ?? 0;
       endX = 0;
@@ -46,9 +64,10 @@ export const useSwipeGesture = ({
     };
 
     const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1 || shouldIgnoreSwipeOrigin(e.target)) return;
       const touch = e.touches[0];
       if (!touch) return;
-      touchActive = true;
+      activeFamily = 'touch';
       startX = touch.clientX;
       startY = touch.clientY;
       endX = 0;
@@ -56,52 +75,48 @@ export const useSwipeGesture = ({
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      if (!pointerActive) return;
+      if (activeFamily !== 'pointer') return;
       trackMove(e.clientX ?? 0, e.clientY ?? 0);
     };
 
     const onTouchMove = (e: TouchEvent) => {
-      if (!touchActive) return;
+      if (activeFamily !== 'touch') return;
       const touch = e.touches[0];
       if (!touch) return;
       trackMove(touch.clientX, touch.clientY);
     };
 
-    const onGestureEnd = () => {
-      pointerActive = false;
-      touchActive = false;
-      if (startX === 0 || endX === 0) return;
+    const finishGesture = (family: 'pointer' | 'touch') => {
+      if (activeFamily !== family) return;
+      if (startX !== 0 && endX !== 0) {
+        const dx = endX - startX;
+        const dy = endY - startY;
 
-      const dx = endX - startX;
-      const dy = endY - startY;
-
-      // Require predominantly horizontal motion so vertical scrolling does not
-      // trigger sidebar swipes.
-      if (Math.abs(dx) > threshold && Math.abs(dx) > Math.abs(dy) * 1.5) {
-        if (dx > 0) onSwipeRight();
-        else onSwipeLeft();
+        // Require predominantly horizontal motion so vertical scrolling does not
+        // trigger sidebar swipes.
+        if (Math.abs(dx) > threshold && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          if (dx > 0) onSwipeRight();
+          else onSwipeLeft();
+        }
       }
-
-      startX = 0;
-      startY = 0;
-      endX = 0;
-      endY = 0;
+      reset();
     };
 
+    const onPointerUp = () => finishGesture('pointer');
+    const onTouchEnd = () => finishGesture('touch');
     const onPointerCancel = () => {
-      pointerActive = false;
+      if (activeFamily === 'pointer') reset();
     };
-
     const onTouchCancel = () => {
-      touchActive = false;
+      if (activeFamily === 'touch') reset();
     };
 
     body.addEventListener('pointerdown', onPointerDown, { passive: true });
     body.addEventListener('touchstart', onTouchStart, { passive: true });
     body.addEventListener('pointermove', onPointerMove, { passive: true });
     body.addEventListener('touchmove', onTouchMove, { passive: true });
-    body.addEventListener('pointerup', onGestureEnd, { passive: true });
-    body.addEventListener('touchend', onGestureEnd, { passive: true });
+    body.addEventListener('pointerup', onPointerUp, { passive: true });
+    body.addEventListener('touchend', onTouchEnd, { passive: true });
     body.addEventListener('pointercancel', onPointerCancel, { passive: true });
     body.addEventListener('touchcancel', onTouchCancel, { passive: true });
 
@@ -110,8 +125,8 @@ export const useSwipeGesture = ({
       body.removeEventListener('touchstart', onTouchStart);
       body.removeEventListener('pointermove', onPointerMove);
       body.removeEventListener('touchmove', onTouchMove);
-      body.removeEventListener('pointerup', onGestureEnd);
-      body.removeEventListener('touchend', onGestureEnd);
+      body.removeEventListener('pointerup', onPointerUp);
+      body.removeEventListener('touchend', onTouchEnd);
       body.removeEventListener('pointercancel', onPointerCancel);
       body.removeEventListener('touchcancel', onTouchCancel);
     };

@@ -22,16 +22,16 @@ const SamplerSlider = ({
   onChange,
 }: SamplerSliderProps) => {
   return (
-    <div className="flex flex-col mb-4 w-fit ">
-      <div className="flex justify-center gap-2">
-        <label className="mb-2 text-sm font-medium text-center">{label}</label>
-        {tooltip && (
-          <Tooltip text={tooltip}>
-            <i className="fa-solid fa-circle-question text-gray-400 self-baseline" />
-          </Tooltip>
-        )}
-      </div>
+    <div className="w-full rounded bg-black/15 border border-white/8 px-3 py-2.5">
       <Slider
+        label={label}
+        labelAddon={
+          tooltip ? (
+            <Tooltip text={tooltip}>
+              <i className="fa-solid fa-circle-question text-xs text-gray-400 hover:text-gray-200 transition-colors" />
+            </Tooltip>
+          ) : undefined
+        }
         value={value}
         min={min}
         max={max ?? undefined}

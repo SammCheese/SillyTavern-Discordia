@@ -1,14 +1,13 @@
-import { lazy, memo, useCallback } from 'react';
+import { memo, useCallback } from 'react';
 import { useBackHandler } from '../../hooks/useBackHandler';
 import {
   useSidebarData,
   useSidebarUi,
 } from '../../providers/contentProviders/sidebarStateProvider';
 import { useOptionalPlatform } from '../../providers/platformProvider';
-
-const ProfileMount = lazy(() => import('../ProfileMount/ProfileMount'));
-const ChannelBar = lazy(() => import('../channels/ChannelBar'));
-const ServerBar = lazy(() => import('../servers/ServerBar'));
+import ProfileMount from '../ProfileMount/ProfileMount';
+import ChannelBar from '../channels/ChannelBar';
+import ServerBar from '../servers/ServerBar';
 
 const SideBar = () => {
   const { open, setOpen } = useSidebarUi();
@@ -25,20 +24,30 @@ const SideBar = () => {
   useBackHandler(open && isDrawerMode, handleBack, 200);
 
   return (
-    <div
-      id="sidebar-container"
-      className={`fixed top-0 left-0 h-full z-50 transition-transform duration-150 ease-in-out ${
-        open ? 'translate-x-0' : '-translate-x-full'
-      }`}
-    >
-      <div id="server-container">
-        <ServerBar />
-        <ChannelBar />
+    <>
+      {isDrawerMode && open && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 w-dvw h-dvh bg-black/50 transition-opacity duration-150"
+          style={{ zIndex: 30 }}
+          onClick={handleBack}
+        />
+      )}
+      <div
+        id="sidebar-container"
+        className={`fixed top-0 left-0 h-full z-50 transition-transform duration-150 ease-in-out ${
+          open ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div id="server-container">
+          <ServerBar />
+          <ChannelBar />
+        </div>
+        <div id="user-container">
+          <ProfileMount icons={icons} />
+        </div>
       </div>
-      <div id="user-container">
-        <ProfileMount icons={icons} />
-      </div>
-    </div>
+    </>
   );
 };
 
